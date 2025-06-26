@@ -1,5 +1,6 @@
 package com.qiushui.qiu01picturebackend.controller;
 
+import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.utils.ResultUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,7 @@ public class MainController {
      * @return
      */
     @GetMapping("/health")
+    @UserAuthCheck(needRole="admin")
     public BaseResponse<String> health(){
         return ResultUtils.success("ok");
     }
