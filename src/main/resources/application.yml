@@ -11,7 +11,7 @@ spring:
   # 数据库配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306
+    url: jdbc:mysql://localhost:3306/qiu_picture
     username: root
     password: 227000
 mybatis-plus:
@@ -31,8 +31,7 @@ knife4j:
     title: 接口文档
     version: v1.0
     group:
-      test1:
-        group-name: 默认分组
+      default:
         api-rule: package
         api-rule-resources:
           - com.qiushui.qiu01picturebackend.controller
