@@ -34,4 +34,15 @@ public interface UserConstant {
      * 用户登录状态在session中的key
      */
     String USER_LOGIN_STATE_SESSION_KEY = "user_login_state";
+
+    /**
+     * 创建用户时的默认密码
+     */
+    String USER_DEFAULT_PASSWORD = "12345678";
+
+    /**
+     * 用户权限类别
+     */
+    String USER_ROLE_STR = "user";
+    String ADMIN_ROLE_STR = "admin";
 }

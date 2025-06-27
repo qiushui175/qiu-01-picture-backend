@@ -1,10 +1,15 @@
 package com.qiushui.qiu01picturebackend.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.qiushui.qiu01picturebackend.model.dto.user.UserQueryRequest;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.qiushui.qiu01picturebackend.model.vo.LoginUserVO;
+import com.qiushui.qiu01picturebackend.model.vo.UserVO;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
 /**
 * @author 秋水丶
@@ -46,6 +51,23 @@ public interface UserService extends IService<User> {
     LoginUserVO getLoginUserVo(User user);
 
     /**
+     * 获得脱敏后的用户信息
+     *
+     * @param user 用户对象
+     * @return 脱敏后的用户对象
+     */
+    UserVO getUserVo(User user);
+
+    /**
+     * 通过用户列表获取脱敏后的用户信息表
+     *
+     * @param userList 用户列表
+     * @return 脱敏后的信息
+     */
+    List<UserVO> getUserVoList(List<User> userList);
+
+
+    /**
      * 获取当前登录的用户
      * @param request 请求
      * @return 当前登录的用户
@@ -58,4 +80,40 @@ public interface UserService extends IService<User> {
      * @return 退出是否成功
      */
     boolean logout(HttpServletRequest request);
+
+    /**
+     * 添加一个新用户
+     *
+     * @param user 用户
+     * @return 新用户
+     */
+    User addUser(User user);
+
+    /**
+     * 获取随机的用户名
+     *
+     * @return 随机用户名
+     */
+    String getRandomUserName();
+
+    /**
+     * 更新用户信息
+     * @param user 需要更新的用户信息
+     * @return 更新状态
+     */
+    boolean updateUserById(User user);
+
+    /**
+     * 通过查询请求返回查询条件
+     * @param userQueryRequest 查询请求
+     * @return 查询条件
+     */
+    LambdaQueryWrapper<User> getLambdaQueryWrapper(UserQueryRequest userQueryRequest);
+
+    /**
+     * 通过查询条件去查询用户的数据并且分页
+     * @param userQueryRequest 查询请求
+     * @return 对应用户的分页数据
+     */
+    Page<UserVO> listUserVOByPage(UserQueryRequest userQueryRequest);
 }

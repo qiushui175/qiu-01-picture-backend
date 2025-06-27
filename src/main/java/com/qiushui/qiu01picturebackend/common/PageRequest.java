@@ -18,7 +18,7 @@ public class PageRequest {
     // 页面大小
     private int pageSize = 10;
     // 排序字段
-    private String sortFile;
+    private String sortField;
     // 排序方式
     private SortOrder sortOrder = SortOrder.ASC;
 

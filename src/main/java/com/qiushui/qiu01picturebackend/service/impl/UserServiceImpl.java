@@ -1,14 +1,20 @@
 package com.qiushui.qiu01picturebackend.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.model.dto.user.UserQueryRequest;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.enums.UserRoleEnum;
 import com.qiushui.qiu01picturebackend.model.vo.LoginUserVO;
+import com.qiushui.qiu01picturebackend.model.vo.UserVO;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.mapper.UserMapper;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
@@ -17,24 +23,29 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
 import javax.servlet.http.HttpServletRequest;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static com.qiushui.qiu01picturebackend.utils.UserConstant.*;
 
 /**
-* @author 秋水丶
-* @description 针对表【user(用户)】的数据库操作Service实现
-* @createDate 2025-06-25 20:06:34
-*/
+ * @author 秋水丶
+ * @description 针对表【user(用户)】的数据库操作Service实现
+ * @createDate 2025-06-25 20:06:34
+ */
 @Service
 @Slf4j
 public class UserServiceImpl extends ServiceImpl<UserMapper, User>
-    implements UserService {
+        implements UserService {
 
     /**
      * 用户注册
-     * @param account 账户
-     * @param password 密码
+     *
+     * @param account       账户
+     * @param password      密码
      * @param checkPassword 确认密码
      * @return 新用户id
      */
@@ -57,7 +68,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         user = new User();
         user.setUserAccount(account);
         user.setUserPassword(encryptPassword);
-        user.setUserName(DEFAULT_USER_NAME_PREFIX + UUID.randomUUID());
+        user.setUserName(getRandomUserName());
         user.setUserRole(UserRoleEnum.USER.getValue());
         boolean saveState = this.save(user);
         ThrowUtils.throwIf(!saveState, ErrorCode.SYSTEM_ERROR, "系统错误");
@@ -67,6 +78,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     /**
      * 密码加密
+     *
      * @param userPassword 加密前密码
      * @return 加密后密码
      */
@@ -77,9 +89,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     /**
      * 用户登录接口
-     * @param account 账户
+     *
+     * @param account  账户
      * @param password 密码
-     * @param request 请求
+     * @param request  请求
      * @return 脱敏后的数据
      */
     @Override
@@ -95,9 +108,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         queryWrapper.eq(User::getUserAccount, account);
         queryWrapper.eq(User::getUserPassword, encryptPassword);
         User user = this.baseMapper.selectOne(queryWrapper);
-        try{
+        try {
             ThrowUtils.throwIf(ObjUtil.isNull(user), ErrorCode.PARAMS_ERROR, "用户名或密码错误");
-        }catch (Exception e){
+        } catch (Exception e) {
             log.info("user login failed");
             throw e;
         }
@@ -110,6 +123,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     /**
      * 获得脱敏后的登录用户信息
+     *
      * @param user 用户对象
      * @return 脱敏后的用户对象
      */
@@ -120,12 +134,30 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         return loginUserVO;
     }
 
+    @Override
+    public UserVO getUserVo(User user) {
+        UserVO userVO = new UserVO();
+        BeanUtil.copyProperties(user, userVO);
+        return userVO;
+    }
+
+    @Override
+    public List<UserVO> getUserVoList(List<User> userList) {
+        if (CollUtil.isEmpty(userList)) return new ArrayList<>();
+        List<UserVO> res = new ArrayList<>();
+        for (User user : userList) {
+            res.add(getUserVo(user));
+        }
+        return res;
+    }
+
     /**
      * 检查当前请求中的用户登录状态
+     *
      * @param request 请求
      * @return 用户对象
      */
-    private User checkLoginState(HttpServletRequest request){
+    private User checkLoginState(HttpServletRequest request) {
         Object userObj = request.getSession().getAttribute(USER_LOGIN_STATE_SESSION_KEY);
         ThrowUtils.throwIf(ObjUtil.isNull(userObj) || ((User) userObj).getId() == null, ErrorCode.NOT_LOGIN_ERROR);
         return (User) userObj;
@@ -133,11 +165,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     /**
      * 更新当前域中的用户对象
+     *
      * @param request 请求
-     * @param user 用户
+     * @param user    用户
      * @return 新用户信息更新
      */
-    private User updateLoginState(HttpServletRequest request, User user){
+    private User updateLoginState(HttpServletRequest request, User user) {
         ThrowUtils.throwIf(ObjUtil.isNull(user) || user.getId() == null, ErrorCode.NOT_LOGIN_ERROR);
         User newUser = this.getById(user.getId());
 
@@ -168,6 +201,98 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         request.getSession().removeAttribute(USER_LOGIN_STATE_SESSION_KEY);
 
         return true;
+    }
+
+    @Override
+    public User addUser(User user) {
+        if (StrUtil.isBlank(user.getUserName())) user.setUserName(getRandomUserName());
+
+        // 给用户设置默认的密码
+        String encryptPassword = getEncryptPassword(USER_DEFAULT_PASSWORD);
+        user.setUserPassword(encryptPassword);
+
+        // 插入到数据库中
+        boolean result = this.save(user);
+        ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+
+        return user;
+    }
+
+    @Override
+    public String getRandomUserName() {
+        return DEFAULT_USER_NAME_PREFIX + UUID.randomUUID();
+    }
+
+    @Override
+    public boolean updateUserById(User user) {
+        ThrowUtils.throwIf(ObjUtil.isNull(user) || user.getId() == null || user.getId() <= 0, ErrorCode.PARAMS_ERROR);
+
+        boolean res = this.updateById(user);
+        ThrowUtils.throwIf(!res, ErrorCode.OPERATION_ERROR);
+        return true;
+    }
+
+    @Override
+    public LambdaQueryWrapper<User> getLambdaQueryWrapper(UserQueryRequest userQueryRequest) {
+        ThrowUtils.throwIf(ObjUtil.isNull(userQueryRequest), ErrorCode.PARAMS_ERROR);
+
+        // 获取全部字段
+        Long id = userQueryRequest.getId();
+        String userAccount = userQueryRequest.getUserAccount();
+        String userName = userQueryRequest.getUserName();
+        String userProfile = userQueryRequest.getUserProfile();
+        String userRole = userQueryRequest.getUserRole();
+        String sortField = userQueryRequest.getSortField();
+        SortOrder sortOrder = userQueryRequest.getSortOrder();
+
+        LambdaQueryWrapper<User> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(ObjUtil.isNotNull(id), User::getId, id);
+        lambdaQueryWrapper.eq(StrUtil.isNotBlank(userRole), User::getUserRole, userRole);
+        lambdaQueryWrapper.like(StrUtil.isNotBlank(userAccount), User::getUserAccount, userAccount);
+        lambdaQueryWrapper.like(StrUtil.isNotBlank(userName), User::getUserName, userName);
+        lambdaQueryWrapper.like(StrUtil.isNotBlank(userProfile), User::getUserProfile, userProfile);
+
+        // 处理排序
+        if (ObjUtil.isNotNull(sortOrder) && StrUtil.isNotBlank(sortField)) {
+            boolean isAsc = SortOrder.ASC.equals(sortOrder);
+            try {
+                // 使用反射获取字段的 getter 方法
+                Method method = User.class.getMethod("get" +
+                        sortField.substring(0, 1).toUpperCase() + sortField.substring(1));
+                // 将方法引用转换为 SFunction
+                method.setAccessible(true);
+                SFunction<User, ?> sFunction = (user) -> {
+                    try {
+                        return (Comparable<?>) method.invoke(user);
+                    } catch (IllegalAccessException | InvocationTargetException e) {
+                        throw new RuntimeException(e);
+                    }
+                };
+                lambdaQueryWrapper.orderBy(true, isAsc, sFunction);
+            } catch (Exception e) {
+                // 处理字段不存在的情况
+                ThrowUtils.throwIf(true, ErrorCode.PARAMS_ERROR);
+            }
+        }
+
+        return lambdaQueryWrapper;
+    }
+
+    @Override
+    public Page<UserVO> listUserVOByPage(UserQueryRequest userQueryRequest) {
+        ThrowUtils.throwIf(ObjUtil.isNull(userQueryRequest), ErrorCode.PARAMS_ERROR);
+
+        long currentPage = userQueryRequest.getCurrent();
+        long pageSize = userQueryRequest.getPageSize();
+
+        // 通过查询条件去查询用户的数据并且分页
+        Page<User> pageForUser = this.page(new Page<>(currentPage, pageSize), this.getLambdaQueryWrapper(userQueryRequest));
+        // 创建新的分页对象
+        Page<UserVO> pageForUserVo = new Page<>(currentPage, pageSize, pageForUser.getTotal());
+        // 转换对象
+        pageForUserVo.setRecords(this.getUserVoList(pageForUser.getRecords()));
+
+        return pageForUserVo;
     }
 }
 

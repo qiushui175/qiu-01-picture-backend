@@ -3,6 +3,9 @@ package com.qiushui.qiu01picturebackend.model.enums;
 import cn.hutool.core.util.ObjUtil;
 import lombok.Getter;
 
+import static com.qiushui.qiu01picturebackend.utils.UserConstant.ADMIN_ROLE_STR;
+import static com.qiushui.qiu01picturebackend.utils.UserConstant.USER_ROLE_STR;
+
 /**
  * @author qiu
  * @version 1.0
@@ -15,8 +18,8 @@ import lombok.Getter;
 
 @Getter
 public enum UserRoleEnum {
-    USER("用户", "user"),
-    ADMIN("管理员", "admin");
+    USER("用户", USER_ROLE_STR),
+    ADMIN("管理员", ADMIN_ROLE_STR);
 
 
     private final String text;

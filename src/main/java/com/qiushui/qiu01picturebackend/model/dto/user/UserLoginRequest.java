@@ -1,4 +1,4 @@
-package com.qiushui.qiu01picturebackend.model.dto;
+package com.qiushui.qiu01picturebackend.model.dto.user;
 
 import lombok.Data;
 
@@ -7,16 +7,16 @@ import java.io.Serializable;
 /**
  * @author qiu
  * @version 1.0
- * @className UserRegisterRequest
+ * @className UserLoginRequest
  * @packageName com.qiushui.qiu01picturebackend.model.dto
  * @Description
- * @date 2025/6/25 20:28
+ * @date 2025/6/26 15:10
  * @since 1.0
  */
 @Data
-public class UserRegisterRequest implements Serializable {
+public class UserLoginRequest implements Serializable {
 
-    private static final long serialVersionUID = 1779725507471400206L;
+    private static final long serialVersionUID = 5818657720188327264L;
 
     /**
      * 账户
@@ -28,8 +28,4 @@ public class UserRegisterRequest implements Serializable {
      */
     private String password;
 
-    /**
-     * 确认密码
-     */
-    private String checkPassword;
 }

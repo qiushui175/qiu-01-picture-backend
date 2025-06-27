@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import static com.qiushui.qiu01picturebackend.utils.UserConstant.ADMIN_ROLE_STR;
+
 /**
  * @author qiu
  * @version 1.0
@@ -24,7 +26,7 @@ public class MainController {
      * @return
      */
     @GetMapping("/health")
-    @UserAuthCheck(needRole="admin")
+    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     public BaseResponse<String> health(){
         return ResultUtils.success("ok");
     }
