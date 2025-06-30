@@ -7,6 +7,8 @@ server:
 spring:
   application:
     name: qiu-picture-backed
+  profiles:
+    active: local
 
   # 数据库配置
   datasource:
@@ -35,3 +37,13 @@ knife4j:
         api-rule: package
         api-rule-resources:
           - com.qiushui.qiu01picturebackend.controller
+
+
+# 对象存储配置
+#cos:
+#  client:
+#    host:
+#    secretId:
+#    secretKey:
+#    region:
+#    bucket:
