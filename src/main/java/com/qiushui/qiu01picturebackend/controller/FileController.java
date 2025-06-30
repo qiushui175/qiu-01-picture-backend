@@ -8,7 +8,6 @@ import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.manager.CosManager;
-import com.qiushui.qiu01picturebackend.model.dto.user.UserUpdateRequest;
 import com.qiushui.qiu01picturebackend.utils.ResultUtils;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -81,13 +80,15 @@ public class FileController {
         try {
             bytes = IOUtils.toByteArray(cosObjectInputStream);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            log.error("except error", e);
+            ThrowUtils.throwIf(true, ErrorCode.SYSTEM_ERROR);
         } finally {
             if (cosObjectInputStream != null) {
                 try {
                     cosObjectInputStream.close();
                 } catch (IOException e) {
-                    throw new RuntimeException(e);
+                    log.error("except error", e);
+                    ThrowUtils.throwIf(true, ErrorCode.SYSTEM_ERROR);
                 }
             }
         }
@@ -101,7 +102,8 @@ public class FileController {
             response.getOutputStream().write(bytes);
             response.getOutputStream().flush();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            log.error("except error", e);
+            ThrowUtils.throwIf(true, ErrorCode.SYSTEM_ERROR);
         }
     }
 }
