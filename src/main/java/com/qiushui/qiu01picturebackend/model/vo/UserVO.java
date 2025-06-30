@@ -3,6 +3,7 @@ package com.qiushui.qiu01picturebackend.model.vo;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Date;
 
 /**
  * @author qiu
@@ -47,4 +48,9 @@ public class UserVO implements Serializable {
      * 用户角色：user/admin
      */
     private String userRole;
+
+    /**
+     * 创建时间
+     */
+    private Date createTime;
 }

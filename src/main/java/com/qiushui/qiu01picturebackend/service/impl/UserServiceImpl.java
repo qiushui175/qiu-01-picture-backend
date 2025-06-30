@@ -220,7 +220,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     @Override
     public String getRandomUserName() {
-        return DEFAULT_USER_NAME_PREFIX + UUID.randomUUID();
+        return DEFAULT_USER_NAME_PREFIX + UUID.randomUUID().toString().substring(0, 8);
     }
 
     @Override
