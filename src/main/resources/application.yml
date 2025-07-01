@@ -9,6 +9,9 @@ spring:
     name: qiu-picture-backed
   profiles:
     active: local
+  servlet:
+    multipart:
+      max-file-size: 10MB
 
   # 数据库配置
   datasource:
