@@ -129,6 +129,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     @Override
     public LoginUserVO getLoginUserVo(User user) {
+        ThrowUtils.throwIf(user == null, ErrorCode.PARAMS_ERROR, "未知用户");
         LoginUserVO loginUserVO = new LoginUserVO();
         BeanUtil.copyProperties(user, loginUserVO);
         return loginUserVO;
@@ -136,6 +137,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     @Override
     public UserVO getUserVo(User user) {
+        ThrowUtils.throwIf(user == null, ErrorCode.PARAMS_ERROR, "未知用户");
         UserVO userVO = new UserVO();
         BeanUtil.copyProperties(user, userVO);
         return userVO;

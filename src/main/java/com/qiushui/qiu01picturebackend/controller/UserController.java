@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
 import com.qiushui.qiu01picturebackend.model.dto.user.*;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.vo.LoginUserVO;
@@ -152,9 +153,9 @@ public class UserController {
      */
     @PostMapping("/delete")
     @UserAuthCheck(needRole = ADMIN_ROLE_STR)
-    public BaseResponse<Boolean> deleteUserById(long id) {
-        ThrowUtils.throwIf(id <= 0, ErrorCode.PARAMS_ERROR);
-        boolean res = userService.removeById(id);
+    public BaseResponse<Boolean> deleteUserById(DeleteRequest deleteRequest) {
+        ThrowUtils.throwIf(deleteRequest == null || deleteRequest.getId() <= 0, ErrorCode.PARAMS_ERROR);
+        boolean res = userService.removeById(deleteRequest.getId());
         ThrowUtils.throwIf(!res, ErrorCode.OPERATION_ERROR);
         return ResultUtils.success(true);
     }

@@ -40,4 +40,22 @@ public interface PictureConstant {
      * 图库公共文件夹
      */
     String PICTURE_PUBLIC_DIR = "public";
+
+    /**
+     * 校验图片时的url最大长度
+     */
+    Integer PICTURE_MAX_URL = 1024;
+
+    /**
+     * 校验图片时的简介最大长度
+     */
+    Integer PICTURE_MAX_INTRODUCTION = 1024;
+
+    List<String> PICTURE_TAG_LIST = Arrays.asList(
+            "热门", "有趣", "生活", "高清", "艺术", "校园", "背景", "风景", "创意"
+    );
+
+    List<String> PICTURE_CATEGORY_LIST = Arrays.asList(
+            "模板", "电商", "表情包", "素材", "海报"
+    );
 }

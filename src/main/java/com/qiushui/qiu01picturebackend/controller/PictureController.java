@@ -1,26 +1,35 @@
 package com.qiushui.qiu01picturebackend.controller;
 
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureEditRequest;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureUpdateRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureUploadRequest;
+import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.User;
+import com.qiushui.qiu01picturebackend.model.vo.PictureTagCategory;
 import com.qiushui.qiu01picturebackend.model.vo.PictureVO;
 import com.qiushui.qiu01picturebackend.service.PictureService;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ResultUtils;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.beans.BeanUtils;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
+import static com.qiushui.qiu01picturebackend.utils.PictureConstant.PICTURE_CATEGORY_LIST;
+import static com.qiushui.qiu01picturebackend.utils.PictureConstant.PICTURE_TAG_LIST;
 import static com.qiushui.qiu01picturebackend.utils.UserConstant.ADMIN_ROLE_STR;
 
 /**
@@ -43,14 +52,180 @@ public class PictureController {
     @Resource
     private PictureService pictureService;
 
+    /**
+     * [管理员] 上传图片
+     *
+     * @param multipartFile
+     * @param pictureUploadRequest
+     * @param request
+     * @return
+     */
     @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     @PostMapping("/upload")
-    public BaseResponse<PictureVO> uploadPicture(@RequestPart("file") MultipartFile multipartFile,
-                                                 PictureUploadRequest pictureUploadRequest,
-                                                 HttpServletRequest request) {
+    public BaseResponse<PictureVO> uploadPicture(@RequestPart("file") MultipartFile multipartFile, PictureUploadRequest pictureUploadRequest, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
         ThrowUtils.throwIf(ObjUtil.hasNull(multipartFile, pictureUploadRequest, loginUser), ErrorCode.PARAMS_ERROR);
         PictureVO pictureVO = pictureService.uploadPicture(multipartFile, pictureUploadRequest.getId(), loginUser.getId());
         return ResultUtils.success(pictureVO);
+    }
+
+    /**
+     * 删除图片
+     *
+     * @param deleteRequest 删除请求
+     * @param request       请求对象
+     * @return 是否删除成功
+     */
+    @PostMapping("/delete")
+    public BaseResponse<Boolean> deletePicture(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
+        ThrowUtils.throwIf(deleteRequest == null || deleteRequest.getId() <= 0, ErrorCode.PARAMS_ERROR);
+
+        // 在这里进行权限校验
+        boolean access = pictureService.hasHandleAuth(deleteRequest.getId(), userService.getLoginUser(request).getId());
+        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
+
+        return ResultUtils.success(true);
+    }
+
+    /**
+     * [管理员]更新图片参数
+     *
+     * @param updateRequest 更新请求
+     * @return 是否成功
+     */
+    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
+    @PostMapping("/update")
+    public BaseResponse<Boolean> updatePicture(@RequestBody PictureUpdateRequest updateRequest) {
+        ThrowUtils.throwIf(updateRequest == null || updateRequest.getId() <= 0, ErrorCode.PARAMS_ERROR);
+
+        // 转换参数
+        Picture picture = new Picture();
+        BeanUtils.copyProperties(updateRequest, picture);
+        // 转换tag
+        picture.setTags(JSONUtil.toJsonStr(updateRequest.getTags()));
+
+        pictureService.updatePicture(picture);
+
+        return ResultUtils.success(true);
+    }
+
+    /**
+     * [管理员]获取图片
+     *
+     * @param id 图片id
+     * @return 图片对象
+     */
+    @GetMapping("/get")
+    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
+    public BaseResponse<Picture> getPictureById(Long id) {
+        ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
+
+        Picture picture = pictureService.getById(id);
+        ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR);
+
+        return ResultUtils.success(picture);
+    }
+
+    /**
+     * 获取图片
+     *
+     * @param id      图片id
+     * @param request 请求
+     * @return 图片对象
+     */
+    @GetMapping("/get/vo")
+    public BaseResponse<PictureVO> getPictureVOById(Long id, HttpServletRequest request) {
+        ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
+
+        Picture picture = pictureService.getById(id);
+        ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR);
+
+        return ResultUtils.success(pictureService.getPictureVO(picture));
+    }
+
+
+    /**
+     * [管理员] 查询图片信息并分页
+     *
+     * @param pictureQueryRequest 查询条件
+     * @return 查询到的分页
+     */
+    @GetMapping("/list/page")
+    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
+    public BaseResponse<Page<Picture>> listPictureByPage(@RequestBody PictureQueryRequest pictureQueryRequest) {
+        ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
+
+        long currentPage = pictureQueryRequest.getCurrent();
+        long pageSize = pictureQueryRequest.getPageSize();
+
+        ThrowUtils.throwIf(currentPage < 0 || pageSize <= 0, ErrorCode.PARAMS_ERROR);
+        Page<Picture> pageForPicture = pictureService.page(new Page<>(currentPage, pageSize),
+                pictureService.getLambdaQueryWrapper(pictureQueryRequest));
+
+        return ResultUtils.success(pageForPicture);
+    }
+
+    /**
+     * 查询图片信息并分页
+     *
+     * @param pictureQueryRequest 查询条件
+     * @return 查询到的分页
+     */
+    @GetMapping("/list/page/vo")
+    public BaseResponse<Page<PictureVO>> listPictureVOByPage(@RequestBody PictureQueryRequest pictureQueryRequest) {
+        ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
+
+        long currentPage = pictureQueryRequest.getCurrent();
+        long pageSize = pictureQueryRequest.getPageSize();
+        ThrowUtils.throwIf(currentPage < 0 || pageSize <= 0, ErrorCode.PARAMS_ERROR);
+
+        // 限制爬虫
+        ThrowUtils.throwIf(pageSize > 20, ErrorCode.PARAMS_ERROR);
+
+        Page<PictureVO> pictureVOPage = pictureService.listPictureVOByPage(pictureQueryRequest);
+
+        return ResultUtils.success(pictureVOPage);
+    }
+
+
+    /**
+     * 用户编辑图片的接口
+     *
+     * @param pictureEditRequest 请求参数
+     * @param request            请求
+     * @return 是否成功
+     */
+    @PostMapping("/edit")
+    public BaseResponse<Boolean> editPicture(@RequestBody PictureEditRequest pictureEditRequest, HttpServletRequest request) {
+        ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR);
+
+        // 权限校验
+        boolean access = pictureService.hasHandleAuth(pictureEditRequest.getId(), userService.getLoginUser(request).getId());
+        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
+
+        // 转换参数
+        Picture picture = new Picture();
+        BeanUtils.copyProperties(pictureEditRequest, picture);
+        // 转换tag
+        picture.setTags(JSONUtil.toJsonStr(pictureEditRequest.getTags()));
+
+        pictureService.updatePicture(picture);
+
+        return ResultUtils.success(true);
+    }
+
+    /**
+     * 首页展示的标签和分类
+     *
+     * @return 标签和分类信息对象
+     */
+    @PostMapping("/tag_category")
+    public BaseResponse<PictureTagCategory> listPictureTagCategory() {
+        PictureTagCategory pictureTagCategory = new PictureTagCategory();
+        List<String> tagList = PICTURE_TAG_LIST;
+        List<String> categoryList = PICTURE_CATEGORY_LIST;
+        pictureTagCategory.setTagList(tagList);
+        pictureTagCategory.setCategoryList(categoryList);
+        return ResultUtils.success(pictureTagCategory);
     }
 }

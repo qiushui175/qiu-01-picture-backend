@@ -14,7 +14,7 @@ import java.io.Serializable;
  * @since 1.0
  */
 @Data
-public class deleteRequest implements Serializable {
+public class DeleteRequest implements Serializable {
 
     private static final long serialVersionUID = 3693209750839349752L;
 

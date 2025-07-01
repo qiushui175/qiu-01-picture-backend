@@ -29,6 +29,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public BaseResponse<?> businessExceptionHandler(RuntimeException e){
         log.error(e.getMessage());
-        return ResultUtils.error(ErrorCode.SYSTEM_ERROR, e.getMessage());
+        return ResultUtils.error(ErrorCode.SYSTEM_ERROR, "[系统]运行错误");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public BaseResponse<?> businessExceptionHandler(Exception e){
+        log.error(e.getMessage());
+        return ResultUtils.error(ErrorCode.SYSTEM_ERROR, "[系统]未知错误");
     }
 }
