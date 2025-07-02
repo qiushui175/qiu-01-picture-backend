@@ -11,6 +11,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.model.dto.user.UserQueryRequest;
+import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.enums.UserRoleEnum;
 import com.qiushui.qiu01picturebackend.model.vo.LoginUserVO;
@@ -257,23 +258,36 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         // 处理排序
         if (ObjUtil.isNotNull(sortOrder) && StrUtil.isNotBlank(sortField)) {
             boolean isAsc = SortOrder.ASC.equals(sortOrder);
-            try {
-                // 使用反射获取字段的 getter 方法
-                Method method = User.class.getMethod("get" +
-                        sortField.substring(0, 1).toUpperCase() + sortField.substring(1));
-                // 将方法引用转换为 SFunction
-                method.setAccessible(true);
-                SFunction<User, ?> sFunction = (user) -> {
-                    try {
-                        return (Comparable<?>) method.invoke(user);
-                    } catch (IllegalAccessException | InvocationTargetException e) {
-                        throw new RuntimeException(e);
-                    }
-                };
-                lambdaQueryWrapper.orderBy(true, isAsc, sFunction);
-            } catch (Exception e) {
-                // 处理字段不存在的情况
-                ThrowUtils.throwIf(true, ErrorCode.PARAMS_ERROR);
+
+            switch (sortField) {
+                case "id":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, User::getId);
+                    break;
+                }
+                case "userAccount":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, User::getUserAccount);
+                    break;
+                }
+                case "userName":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, User::getUserName);
+                    break;
+                }
+                case "userRole":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, User::getUserRole);
+                    break;
+                }
+                case "createTime":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, User::getCreateTime);
+                    break;
+                }
+                case "editTime":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, User::getEditTime);
+                    break;
+                }
+                case "updateTime":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, User::getUpdateTime);
+                    break;
+                }
             }
         }
 

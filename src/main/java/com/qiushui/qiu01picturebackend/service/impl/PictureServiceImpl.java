@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -149,24 +150,50 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
         if (ObjUtil.isNotNull(sortOrder) && StrUtil.isNotBlank(sortField)) {
             boolean isAsc = SortOrder.ASC.equals(sortOrder);
-            try {
-                // 使用反射获取字段的 getter 方法
-                Method method = Picture.class.getMethod("get" +
-                        sortField.substring(0, 1).toUpperCase() + sortField.substring(1));
-                // 将方法引用转换为 SFunction
-                method.setAccessible(true);
-                SFunction<Picture, ?> sFunction = (picture) -> {
-                    try {
-                        return (Comparable<?>) method.invoke(picture);
-                    } catch (IllegalAccessException | InvocationTargetException e) {
-                        throw new RuntimeException(e);
-                    }
-                };
-                lambdaQueryWrapper.orderBy(true, isAsc, sFunction);
-            } catch (Exception e) {
-                // 处理字段不存在的情况
-                ThrowUtils.throwIf(true, ErrorCode.PARAMS_ERROR);
+
+            switch (sortField) {
+                case "id":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getId);
+                    break;
+                }
+                case "name":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getName);
+                    break;
+                }
+                case "picSize":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getPicSize);
+                    break;
+                }
+                case "picWidth":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getPicWidth);
+                    break;
+                }
+                case "picHeight":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getPicHeight);
+                    break;
+                }
+                case "picScale":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getPicScale);
+                    break;
+                }
+                case "userId":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getUserId);
+                    break;
+                }
+                case "createTime":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getCreateTime);
+                    break;
+                }
+                case "editTime":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getEditTime);
+                    break;
+                }
+                case "updateTime":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getUpdateTime);
+                    break;
+                }
             }
+
         }
 
         return lambdaQueryWrapper;
