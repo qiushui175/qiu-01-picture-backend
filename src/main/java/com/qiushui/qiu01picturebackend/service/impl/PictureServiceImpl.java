@@ -267,9 +267,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     private List<PictureVO> getPictureVOForList(List<Picture> pictureList) {
         if (CollUtil.isEmpty(pictureList)) return new ArrayList<>();
 
-        Stream<Picture> pictureStream = pictureList.stream();
-        Set<Long> userIdSet = pictureStream.map(Picture::getId).collect(Collectors.toSet());
-        List<PictureVO> pictureVOList = pictureStream.map(PictureVO::objToVO).collect(Collectors.toList());
+//        Stream<Picture> pictureStream = pictureList.stream();
+        Set<Long> userIdSet = pictureList.stream().map(Picture::getId).collect(Collectors.toSet());
+        List<PictureVO> pictureVOList = pictureList.stream().map(PictureVO::objToVO).collect(Collectors.toList());
         List<User> userList = userService.listByIds(userIdSet);
         List<UserVO> userVOList = userService.getUserVoList(userList);
         Map<Long, UserVO> userVOMap = new HashMap<>();

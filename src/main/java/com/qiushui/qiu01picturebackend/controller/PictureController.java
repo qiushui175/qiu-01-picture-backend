@@ -84,6 +84,10 @@ public class PictureController {
         boolean access = pictureService.hasHandleAuth(deleteRequest.getId(), userService.getLoginUser(request).getId());
         ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
 
+        // 在这里进行删除
+        boolean deleteRes = pictureService.removeById(deleteRequest.getId());
+        ThrowUtils.throwIf(!deleteRes, ErrorCode.OPERATION_ERROR);
+
         return ResultUtils.success(true);
     }
 
@@ -150,7 +154,7 @@ public class PictureController {
      * @param pictureQueryRequest 查询条件
      * @return 查询到的分页
      */
-    @GetMapping("/list/page")
+    @PostMapping("/list/page")
     @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     public BaseResponse<Page<Picture>> listPictureByPage(@RequestBody PictureQueryRequest pictureQueryRequest) {
         ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
@@ -171,7 +175,7 @@ public class PictureController {
      * @param pictureQueryRequest 查询条件
      * @return 查询到的分页
      */
-    @GetMapping("/list/page/vo")
+    @PostMapping("/list/page/vo")
     public BaseResponse<Page<PictureVO>> listPictureVOByPage(@RequestBody PictureQueryRequest pictureQueryRequest) {
         ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
 

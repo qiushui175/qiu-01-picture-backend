@@ -148,7 +148,7 @@ public class UserController {
     /**
      * 删除用户接口（需要管理员权限）
      *
-     * @param id 用户id
+     * @param deleteRequest 用户id
      * @return 是否成功
      */
     @PostMapping("/delete")
