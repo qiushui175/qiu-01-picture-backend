@@ -5,14 +5,14 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
+import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureEditRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureUpdateRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureUploadRequest;
+import com.qiushui.qiu01picturebackend.model.dto.picture.*;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.User;
+import com.qiushui.qiu01picturebackend.model.enums.PictureReviewStatusEnum;
+import com.qiushui.qiu01picturebackend.model.enums.UserRoleEnum;
 import com.qiushui.qiu01picturebackend.model.vo.PictureTagCategory;
 import com.qiushui.qiu01picturebackend.model.vo.PictureVO;
 import com.qiushui.qiu01picturebackend.service.PictureService;
@@ -55,16 +55,22 @@ public class PictureController {
     /**
      * [管理员] 上传图片
      *
-     * @param multipartFile
-     * @param pictureUploadRequest
-     * @param request
-     * @return
+     * @param multipartFile        文件流
+     * @param pictureUploadRequest 文件上传信息
+     * @param request              网络请求
+     * @return 请求结果
      */
-    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
+    // 去除了这里的权限控制，在下方放宽权限
+//    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     @PostMapping("/upload")
     public BaseResponse<PictureVO> uploadPicture(@RequestPart("file") MultipartFile multipartFile, PictureUploadRequest pictureUploadRequest, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
         ThrowUtils.throwIf(ObjUtil.hasNull(multipartFile, pictureUploadRequest, loginUser), ErrorCode.PARAMS_ERROR);
+
+        // 新增权限控制，将接口开放给用户
+        boolean access = pictureService.hasHandleAuth(pictureUploadRequest.getId(), loginUser.getId());
+        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
+
         PictureVO pictureVO = pictureService.uploadPicture(multipartFile, pictureUploadRequest.getId(), loginUser.getId());
         return ResultUtils.success(pictureVO);
     }
@@ -99,7 +105,7 @@ public class PictureController {
      */
     @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     @PostMapping("/update")
-    public BaseResponse<Boolean> updatePicture(@RequestBody PictureUpdateRequest updateRequest) {
+    public BaseResponse<Boolean> updatePicture(@RequestBody PictureUpdateRequest updateRequest, HttpServletRequest request) {
         ThrowUtils.throwIf(updateRequest == null || updateRequest.getId() <= 0, ErrorCode.PARAMS_ERROR);
 
         // 转换参数
@@ -108,7 +114,7 @@ public class PictureController {
         // 转换tag
         picture.setTags(JSONUtil.toJsonStr(updateRequest.getTags()));
 
-        pictureService.updatePicture(picture);
+        pictureService.updatePicture(picture, userService.getLoginUser(request).getId());
 
         return ResultUtils.success(true);
     }
@@ -143,6 +149,17 @@ public class PictureController {
 
         Picture picture = pictureService.getById(id);
         ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR);
+
+        // 普通用户无法获取到未过审的图片
+        boolean reviewCondition = PictureReviewStatusEnum.PASS.equals(PictureReviewStatusEnum.getEnumByValue(picture.getReviewStatus()));
+        boolean authCondition = false;
+        try {
+            authCondition = UserRoleEnum.ADMIN.equals(UserRoleEnum.getEnumByValue(userService.getLoginUser(request).getUserRole()));
+        }catch (BusinessException e){
+            // 未登录但是不拦截
+        }
+
+        ThrowUtils.throwIf(!reviewCondition && !authCondition, ErrorCode.NO_AUTH_ERROR);
 
         return ResultUtils.success(pictureService.getPictureVO(picture));
     }
@@ -186,6 +203,9 @@ public class PictureController {
         // 限制爬虫
         ThrowUtils.throwIf(pageSize > 20, ErrorCode.PARAMS_ERROR);
 
+        // 重要！给普通用户添加只查看审核通过的信息限制
+        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+
         Page<PictureVO> pictureVOPage = pictureService.listPictureVOByPage(pictureQueryRequest);
 
         return ResultUtils.success(pictureVOPage);
@@ -204,7 +224,8 @@ public class PictureController {
         ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR);
 
         // 权限校验
-        boolean access = pictureService.hasHandleAuth(pictureEditRequest.getId(), userService.getLoginUser(request).getId());
+        User operator = userService.getLoginUser(request);
+        boolean access = pictureService.hasHandleAuth(pictureEditRequest.getId(), operator.getId());
         ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
 
         // 转换参数
@@ -213,7 +234,7 @@ public class PictureController {
         // 转换tag
         picture.setTags(JSONUtil.toJsonStr(pictureEditRequest.getTags()));
 
-        pictureService.updatePicture(picture);
+        pictureService.updatePicture(picture, operator.getId());
 
         return ResultUtils.success(true);
     }
@@ -231,5 +252,21 @@ public class PictureController {
         pictureTagCategory.setTagList(tagList);
         pictureTagCategory.setCategoryList(categoryList);
         return ResultUtils.success(pictureTagCategory);
+    }
+
+    /**
+     * 管理员审核图片
+     *
+     * @param pictureReviewRequest 审核结果更新请求
+     * @param request              网络请求
+     * @return 请求结果
+     */
+    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
+    @PostMapping("/review")
+    public BaseResponse<Boolean> pictureReview(@RequestBody PictureReviewRequest pictureReviewRequest, HttpServletRequest request) {
+        ThrowUtils.throwIf(pictureReviewRequest == null, ErrorCode.PARAMS_ERROR);
+        User reviewer = userService.getLoginUser(request);
+        pictureService.doPictureReview(pictureReviewRequest, reviewer);
+        return ResultUtils.success(true);
     }
 }

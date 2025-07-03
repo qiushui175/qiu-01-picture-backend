@@ -1,11 +1,10 @@
 package com.qiushui.qiu01picturebackend.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
@@ -13,9 +12,11 @@ import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.manager.FileManager;
 import com.qiushui.qiu01picturebackend.mapper.PictureMapper;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.UploadPictureResult;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.User;
+import com.qiushui.qiu01picturebackend.model.enums.PictureReviewStatusEnum;
 import com.qiushui.qiu01picturebackend.model.enums.UserRoleEnum;
 import com.qiushui.qiu01picturebackend.model.vo.PictureVO;
 import com.qiushui.qiu01picturebackend.model.vo.UserVO;
@@ -26,11 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static com.qiushui.qiu01picturebackend.utils.PictureConstant.*;
 
@@ -71,6 +69,10 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             picture.setId(pictureId);
             picture.setEditTime(new Date());
         }
+
+        // 补充了审核功能
+        this.fillReviewParams(picture, userId);
+
         boolean saveRes = this.saveOrUpdate(picture);
         ThrowUtils.throwIf(!saveRes, ErrorCode.OPERATION_ERROR, "保存失败");
 
@@ -142,6 +144,16 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         lambdaQueryWrapper.like(StrUtil.isNotBlank(name), Picture::getName, name);
         lambdaQueryWrapper.like(StrUtil.isNotBlank(introduction), Picture::getIntroduction, introduction);
         lambdaQueryWrapper.like(StrUtil.isNotBlank(picFormat), Picture::getPicFormat, picFormat);
+
+        // 添加审核相关的查询条件
+        String reviewMessage = pictureQueryRequest.getReviewMessage();
+        Integer reviewStatus = pictureQueryRequest.getReviewStatus();
+        Long reviewerId = pictureQueryRequest.getReviewerId();
+        lambdaQueryWrapper.eq(ObjUtil.isNotEmpty(reviewStatus), Picture::getReviewStatus, reviewStatus);
+        lambdaQueryWrapper.eq(ObjUtil.isNotEmpty(reviewerId), Picture::getReviewerId, reviewerId);
+        lambdaQueryWrapper.like(ObjUtil.isNotEmpty(reviewMessage), Picture::getReviewMessage, reviewMessage);
+
+
         if (CollUtil.isNotEmpty(tags)) {
             for (String tag : tags) {
                 lambdaQueryWrapper.like(Picture::getTags, "\"" + tag + "\"");
@@ -190,6 +202,14 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
                 }
                 case "updateTime":{
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getUpdateTime);
+                    break;
+                }
+                case "reviewerId":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getReviewerId);
+                    break;
+                }
+                case "reviewStatus":{
+                    lambdaQueryWrapper.orderBy(true, isAsc, Picture::getReviewStatus);
                     break;
                 }
             }
@@ -267,7 +287,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     }
 
     @Override
-    public boolean updatePicture(Picture picture) {
+    public boolean updatePicture(Picture picture, Long operatorId) {
 
         // 校验图片
         this.validPicture(picture);
@@ -276,6 +296,10 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         long id = picture.getId();
         Picture oldPicture = this.getById(id);
         ThrowUtils.throwIf(oldPicture == null, ErrorCode.NOT_FOUND_ERROR);
+
+
+        // 补充了审核功能
+        this.fillReviewParams(picture, operatorId);
 
         // 操作数据库
         boolean result = this.updateById(picture);
@@ -308,6 +332,55 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             pVO.setUser(uVO);
         }
         return pictureVOList;
+    }
+
+    @Override
+    public void doPictureReview(PictureReviewRequest pictureReviewRequest, User reviewer) {
+        // 1.校验参数
+        ThrowUtils.throwIf(pictureReviewRequest == null, ErrorCode.PARAMS_ERROR);
+        Long id = pictureReviewRequest.getId();
+        Integer reviewStatus = pictureReviewRequest.getReviewStatus();
+        String reviewMessage = pictureReviewRequest.getReviewMessage();
+        PictureReviewStatusEnum enumByValue = PictureReviewStatusEnum.getEnumByValue(reviewStatus);
+        ThrowUtils.throwIf(enumByValue == null || id == null || id < 0, ErrorCode.PARAMS_ERROR);
+        // 如果修改的状态是审核中，则不允许
+        ThrowUtils.throwIf(PictureReviewStatusEnum.REVIEWING.equals(enumByValue), ErrorCode.PARAMS_ERROR);
+
+        // 2.判断图片是否存在
+        Picture oldPicture = this.getById(id);
+        ThrowUtils.throwIf(oldPicture == null, ErrorCode.NOT_FOUND_ERROR);
+
+        // 3.校验审核是否重复
+        ThrowUtils.throwIf(oldPicture.getReviewStatus().equals(reviewStatus), ErrorCode.PARAMS_ERROR, "重复请求！");
+
+        // 4.数据库修改
+        // 只更新审核状态提高效率
+        Picture updatePicture = new Picture();
+        BeanUtil.copyProperties(pictureReviewRequest, updatePicture);
+        updatePicture.setReviewerId(reviewer.getId());
+        updatePicture.setReviewTime(new Date());
+        boolean result = this.updateById(updatePicture);
+        ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+    }
+
+    @Override
+    public void fillReviewParams(Picture picture, Long userId){
+
+        ThrowUtils.throwIf(picture == null || userId == null, ErrorCode.PARAMS_ERROR);
+
+        boolean isAdmin = UserRoleEnum.ADMIN.equals(
+                UserRoleEnum.getEnumByValue(userService.getById(userId).getUserRole())
+        );
+        if(isAdmin){
+            // 管理员自动过审
+            picture.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+            picture.setReviewerId(userId);
+            picture.setReviewTime(new Date());
+            picture.setReviewMessage("管理员自动过审！");
+        } else{
+            // 其他时候添加待审核状态
+            picture.setReviewStatus(PictureReviewStatusEnum.REVIEWING.getValue());
+        }
     }
 }
 

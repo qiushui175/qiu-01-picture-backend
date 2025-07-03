@@ -3,9 +3,11 @@ package com.qiushui.qiu01picturebackend.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureUploadRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.vo.PictureVO;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -67,5 +69,14 @@ public interface PictureService extends IService<Picture> {
      */
     boolean hasHandleAuth(Long pictureId, Long userId);
 
-    boolean updatePicture(Picture picture);
+    boolean updatePicture(Picture picture, Long operatorId);
+
+    /**
+     * 图片审核
+     * @param pictureReviewRequest 图片审核请求
+     * @param reviewer 审核人
+     */
+    void doPictureReview(PictureReviewRequest pictureReviewRequest, User reviewer);
+
+    void fillReviewParams(Picture picture, Long userId);
 }
