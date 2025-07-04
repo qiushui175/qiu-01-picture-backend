@@ -77,8 +77,24 @@ public abstract class PictureUploadTemplate {
         return null;
     }
 
+    /**
+     * 对文件进行校验
+     * @param fileSource 文件源
+     */
     protected abstract void validPicture(Object fileSource);
+
+    /**
+     * 获取文件的原始名称
+     * @param fileSource 文件源
+     * @return 文件的原始名称
+     */
     protected abstract String getOriginalFilename(Object fileSource);
+
+    /**
+     * 将文件存储到指定对象中
+     * @param fileSource 文件源
+     * @param toFile 指定的文件
+     */
     protected abstract void transferToFile(Object fileSource, File toFile);
 
     private UploadPictureResult getUploadPictureResultFromImageInfo(ImageInfo imageInfo, String picturePath, String originalFilename, Long fileSize) {
