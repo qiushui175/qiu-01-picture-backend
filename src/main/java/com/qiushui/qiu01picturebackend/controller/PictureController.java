@@ -60,18 +60,29 @@ public class PictureController {
      * @param request              网络请求
      * @return 请求结果
      */
-    // 去除了这里的权限控制，在下方放宽权限
 //    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     @PostMapping("/upload")
     public BaseResponse<PictureVO> uploadPicture(@RequestPart("file") MultipartFile multipartFile, PictureUploadRequest pictureUploadRequest, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
         ThrowUtils.throwIf(ObjUtil.hasNull(multipartFile, pictureUploadRequest, loginUser), ErrorCode.PARAMS_ERROR);
 
-        // 新增权限控制，将接口开放给用户
-        boolean access = pictureService.hasHandleAuth(pictureUploadRequest.getId(), loginUser.getId());
-        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
-
         PictureVO pictureVO = pictureService.uploadPicture(multipartFile, pictureUploadRequest.getId(), loginUser.getId());
+        return ResultUtils.success(pictureVO);
+    }
+
+
+    /**
+     * 通过url上传文件
+     * @param pictureUploadRequest 上传请求
+     * @param request 网络请求
+     * @return 请求结果
+     */
+    @PostMapping("/upload/url")
+    public BaseResponse<PictureVO> uploadPictureByUrl(@RequestBody PictureUploadRequest pictureUploadRequest, HttpServletRequest request) {
+        User loginUser = userService.getLoginUser(request);
+        ThrowUtils.throwIf(ObjUtil.hasNull(pictureUploadRequest, loginUser), ErrorCode.PARAMS_ERROR);
+
+        PictureVO pictureVO = pictureService.uploadPicture(pictureUploadRequest.getFileUrl(), pictureUploadRequest.getId(), loginUser.getId());
         return ResultUtils.success(pictureVO);
     }
 

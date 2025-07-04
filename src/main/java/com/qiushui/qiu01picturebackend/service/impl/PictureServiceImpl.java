@@ -10,6 +10,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.manager.FileManager;
+import com.qiushui.qiu01picturebackend.manager.upload.FilePictureUpload;
+import com.qiushui.qiu01picturebackend.manager.upload.PictureUploadTemplate;
+import com.qiushui.qiu01picturebackend.manager.upload.UrlPictureUpload;
 import com.qiushui.qiu01picturebackend.mapper.PictureMapper;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
@@ -47,9 +50,15 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     @Resource
     private UserService userService;
 
+    @Resource
+    private FilePictureUpload filePictureUpload;
+
+    @Resource
+    private UrlPictureUpload urlPictureUpload;
+
     @Override
-    public PictureVO uploadPicture(MultipartFile multipartFile, Long pictureId, Long userId) {
-        ThrowUtils.throwIf(multipartFile == null, ErrorCode.PARAMS_ERROR);
+    public PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId) {
+        ThrowUtils.throwIf(pictureSource == null, ErrorCode.PARAMS_ERROR);
         if (pictureId != null) {
             boolean exists = this.lambdaQuery().eq(Picture::getId, pictureId).exists();
             ThrowUtils.throwIf(!exists, ErrorCode.NOT_FOUND_ERROR, "图片不存在");
@@ -57,7 +66,14 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
         // 上传图片
         String uploadPathPrefix = getUploadPathPrefix(userId);
-        UploadPictureResult uploadPictureResult = fileManager.uploadPicture(multipartFile, uploadPathPrefix);
+
+        // 在这里判别使用什么处理方式去处理不同的数据源
+        PictureUploadTemplate pictureUploadTemplate = filePictureUpload;
+        if(pictureSource instanceof String){
+            pictureUploadTemplate = urlPictureUpload;
+        }
+
+        UploadPictureResult uploadPictureResult = pictureUploadTemplate.uploadPicture(pictureSource, uploadPathPrefix);
 
         // 通过结果获取入库图片对象
         Picture picture = getPictureFromUploadPictureResult(uploadPictureResult);

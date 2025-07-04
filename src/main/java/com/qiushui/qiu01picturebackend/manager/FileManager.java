@@ -31,6 +31,7 @@ import static com.qiushui.qiu01picturebackend.utils.PictureConstant.*;
  */
 @Service
 @Slf4j
+@Deprecated
 public class FileManager {
 
     @Resource

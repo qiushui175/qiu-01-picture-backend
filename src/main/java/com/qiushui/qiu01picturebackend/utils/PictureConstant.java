@@ -28,6 +28,11 @@ public interface PictureConstant {
     List<String> PICTURE_ALLOW_FORMAT_LIST = Arrays.asList("jpg", "jpeg", "png", "webp");
 
     /**
+     * 允许的文件类型
+     */
+    List<String> PICTURE_ALLOW_FORMAT_LIST_FOR_WEB = Arrays.asList("image/jpg", "image/jpeg", "image/png", "image/webp");
+
+    /**
      * 文件名称随机值长度
      */
     Integer PICTURE_FILENAME_RANDOM_LEN = 16;

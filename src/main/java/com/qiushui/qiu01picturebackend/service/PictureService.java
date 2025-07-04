@@ -20,12 +20,12 @@ public interface PictureService extends IService<Picture> {
     /**
      * 上传图片接口
      *
-     * @param multipartFile 文件对象
+     * @param pictureSource 文件对象
      * @param pictureId     图片id
      * @param userId        用户id
      * @return 图片视图对象
      */
-    PictureVO uploadPicture(MultipartFile multipartFile, Long pictureId, Long userId);
+    PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId);
 
     /**
      * 获取查询请求的接口
