@@ -66,7 +66,7 @@ public class PictureController {
         User loginUser = userService.getLoginUser(request);
         ThrowUtils.throwIf(ObjUtil.hasNull(multipartFile, pictureUploadRequest, loginUser), ErrorCode.PARAMS_ERROR);
 
-        PictureVO pictureVO = pictureService.uploadPicture(multipartFile, pictureUploadRequest.getId(), loginUser.getId());
+        PictureVO pictureVO = pictureService.uploadPicture(multipartFile, pictureUploadRequest.getId(), loginUser.getId(), null);
         return ResultUtils.success(pictureVO);
     }
 
@@ -82,7 +82,7 @@ public class PictureController {
         User loginUser = userService.getLoginUser(request);
         ThrowUtils.throwIf(ObjUtil.hasNull(pictureUploadRequest, loginUser), ErrorCode.PARAMS_ERROR);
 
-        PictureVO pictureVO = pictureService.uploadPicture(pictureUploadRequest.getFileUrl(), pictureUploadRequest.getId(), loginUser.getId());
+        PictureVO pictureVO = pictureService.uploadPicture(pictureUploadRequest.getFileUrl(), pictureUploadRequest.getId(), loginUser.getId(), null);
         return ResultUtils.success(pictureVO);
     }
 
@@ -279,5 +279,20 @@ public class PictureController {
         User reviewer = userService.getLoginUser(request);
         pictureService.doPictureReview(pictureReviewRequest, reviewer);
         return ResultUtils.success(true);
+    }
+
+
+    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
+    @PostMapping("/upload/batch")
+    public BaseResponse<Integer> uploadPictureByBatch(@RequestBody PictureUploadByBatchRequest pictureUploadRequest, HttpServletRequest request) {
+        ThrowUtils.throwIf(pictureUploadRequest == null, ErrorCode.PARAMS_ERROR);
+
+        int successCount = pictureService.uploadPictureByBatch(
+                pictureUploadRequest.getSearchText(),
+                pictureUploadRequest.getCount(),
+                userService.getLoginUser(request).getId()
+        );
+
+        return ResultUtils.success(successCount);
     }
 }

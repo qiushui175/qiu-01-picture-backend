@@ -4,6 +4,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
 import com.qcloud.cos.model.PutObjectResult;
 import com.qcloud.cos.model.ciModel.persistence.ImageInfo;
 import com.qiushui.qiu01picturebackend.config.CosClientConfig;
@@ -42,15 +43,16 @@ public abstract class PictureUploadTemplate {
      *
      * @param fileSource    图片上传请求
      * @param uploadPathPrefix 文件路径前缀
+     * @param setDefaultName 文件名称，为空的话可以自动生成
      * @return 结果对象
      */
-    public UploadPictureResult uploadPicture(Object fileSource, String uploadPathPrefix) {
+    public UploadPictureResult uploadPicture(Object fileSource, String uploadPathPrefix, String setDefaultName) {
         ThrowUtils.throwIf(fileSource == null, ErrorCode.PARAMS_ERROR);
 
         // 校验图片
         validPicture(fileSource);
         // 图片上传地址
-        String originalFilename = getOriginalFilename(fileSource);
+        String originalFilename = StrUtil.isNotBlank(setDefaultName) ? setDefaultName : getOriginalFilename(fileSource);
         String picturePath = getFilePath(uploadPathPrefix, originalFilename);
 
         // 将文件上传到cos并且得到结果

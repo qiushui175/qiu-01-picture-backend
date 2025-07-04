@@ -56,11 +56,27 @@ public interface PictureConstant {
      */
     Integer PICTURE_MAX_INTRODUCTION = 1024;
 
+    /**
+     * 默认标签列表
+     */
     List<String> PICTURE_TAG_LIST = Arrays.asList(
             "热门", "有趣", "生活", "高清", "艺术", "校园", "背景", "风景", "创意"
     );
 
+    /**
+     * 默认分类列表
+     */
     List<String> PICTURE_CATEGORY_LIST = Arrays.asList(
             "模板", "电商", "表情包", "素材", "海报"
     );
+
+    /**
+     * 获取的最大批量条数
+     */
+    Integer PICTURE_BATCH_FETCH_COUNT = 30;
+
+    /**
+     * bing图片接口地址
+     */
+    String PICTURE_FETCH_URL_FOR_BING = "https://cn.bing.com/images/async?q=%s&mmasync=1";
 }

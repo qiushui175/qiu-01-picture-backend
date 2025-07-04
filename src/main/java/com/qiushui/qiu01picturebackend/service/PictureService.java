@@ -2,20 +2,18 @@ package com.qiushui.qiu01picturebackend.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureUploadRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.vo.PictureVO;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
-* @author 秋水丶
-* @description 针对表【picture(图片)】的数据库操作Service
-* @createDate 2025-07-01 15:05:17
-*/
+ * @author 秋水丶
+ * @description 针对表【picture(图片)】的数据库操作Service
+ * @createDate 2025-07-01 15:05:17
+ */
 public interface PictureService extends IService<Picture> {
     /**
      * 上传图片接口
@@ -25,7 +23,7 @@ public interface PictureService extends IService<Picture> {
      * @param userId        用户id
      * @return 图片视图对象
      */
-    PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId);
+    PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId, String setPictureName);
 
     /**
      * 获取查询请求的接口
@@ -73,10 +71,27 @@ public interface PictureService extends IService<Picture> {
 
     /**
      * 图片审核
+     *
      * @param pictureReviewRequest 图片审核请求
-     * @param reviewer 审核人
+     * @param reviewer             审核人
      */
     void doPictureReview(PictureReviewRequest pictureReviewRequest, User reviewer);
 
+    /**
+     * 根据图片和用户id进行审核字段的添加
+     *
+     * @param picture 图片
+     * @param userId  操作用户id
+     */
     void fillReviewParams(Picture picture, Long userId);
+
+    /**
+     * 通过关键字和条数批量从网络中获取图片
+     *
+     * @param searchText 关键词
+     * @param count      数量
+     * @param userId     用户id
+     * @return 获取到的实际条数
+     */
+    Integer uploadPictureByBatch(String searchText, Integer count, Long userId);
 }

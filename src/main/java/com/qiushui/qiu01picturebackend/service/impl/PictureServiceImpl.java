@@ -3,11 +3,14 @@ package com.qiushui.qiu01picturebackend.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
+import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.manager.FileManager;
 import com.qiushui.qiu01picturebackend.manager.upload.FilePictureUpload;
@@ -16,6 +19,7 @@ import com.qiushui.qiu01picturebackend.manager.upload.UrlPictureUpload;
 import com.qiushui.qiu01picturebackend.mapper.PictureMapper;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureUploadByBatchRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.UploadPictureResult;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.User;
@@ -26,10 +30,15 @@ import com.qiushui.qiu01picturebackend.model.vo.UserVO;
 import com.qiushui.qiu01picturebackend.service.PictureService;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -41,6 +50,7 @@ import static com.qiushui.qiu01picturebackend.utils.PictureConstant.*;
  * @createDate 2025-07-01 15:05:17
  */
 @Service
+@Slf4j
 public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         implements PictureService {
 
@@ -57,7 +67,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     private UrlPictureUpload urlPictureUpload;
 
     @Override
-    public PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId) {
+    public PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId, String setPictureName) {
         ThrowUtils.throwIf(pictureSource == null, ErrorCode.PARAMS_ERROR);
         if (pictureId != null) {
             boolean exists = this.lambdaQuery().eq(Picture::getId, pictureId).exists();
@@ -69,11 +79,11 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
         // 在这里判别使用什么处理方式去处理不同的数据源
         PictureUploadTemplate pictureUploadTemplate = filePictureUpload;
-        if(pictureSource instanceof String){
+        if (pictureSource instanceof String) {
             pictureUploadTemplate = urlPictureUpload;
         }
 
-        UploadPictureResult uploadPictureResult = pictureUploadTemplate.uploadPicture(pictureSource, uploadPathPrefix);
+        UploadPictureResult uploadPictureResult = pictureUploadTemplate.uploadPicture(pictureSource, uploadPathPrefix, setPictureName);
 
         // 通过结果获取入库图片对象
         Picture picture = getPictureFromUploadPictureResult(uploadPictureResult);
@@ -180,51 +190,51 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             boolean isAsc = SortOrder.ASC.equals(sortOrder);
 
             switch (sortField) {
-                case "id":{
+                case "id": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getId);
                     break;
                 }
-                case "name":{
+                case "name": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getName);
                     break;
                 }
-                case "picSize":{
+                case "picSize": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getPicSize);
                     break;
                 }
-                case "picWidth":{
+                case "picWidth": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getPicWidth);
                     break;
                 }
-                case "picHeight":{
+                case "picHeight": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getPicHeight);
                     break;
                 }
-                case "picScale":{
+                case "picScale": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getPicScale);
                     break;
                 }
-                case "userId":{
+                case "userId": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getUserId);
                     break;
                 }
-                case "createTime":{
+                case "createTime": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getCreateTime);
                     break;
                 }
-                case "editTime":{
+                case "editTime": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getEditTime);
                     break;
                 }
-                case "updateTime":{
+                case "updateTime": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getUpdateTime);
                     break;
                 }
-                case "reviewerId":{
+                case "reviewerId": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getReviewerId);
                     break;
                 }
-                case "reviewStatus":{
+                case "reviewStatus": {
                     lambdaQueryWrapper.orderBy(true, isAsc, Picture::getReviewStatus);
                     break;
                 }
@@ -380,23 +390,101 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     }
 
     @Override
-    public void fillReviewParams(Picture picture, Long userId){
+    public void fillReviewParams(Picture picture, Long userId) {
 
         ThrowUtils.throwIf(picture == null || userId == null, ErrorCode.PARAMS_ERROR);
 
         boolean isAdmin = UserRoleEnum.ADMIN.equals(
                 UserRoleEnum.getEnumByValue(userService.getById(userId).getUserRole())
         );
-        if(isAdmin){
+        if (isAdmin) {
             // 管理员自动过审
             picture.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
             picture.setReviewerId(userId);
             picture.setReviewTime(new Date());
             picture.setReviewMessage("管理员自动过审！");
-        } else{
+        } else {
             // 其他时候添加待审核状态
             picture.setReviewStatus(PictureReviewStatusEnum.REVIEWING.getValue());
         }
+    }
+
+    @Override
+    public Integer uploadPictureByBatch(String searchText, Integer count, Long userId) {
+        // 参数校验
+        ThrowUtils.throwIf(StrUtil.isBlank(searchText), ErrorCode.PARAMS_ERROR, "关键词不能为空");
+        ThrowUtils.throwIf(count > PICTURE_BATCH_FETCH_COUNT, ErrorCode.PARAMS_ERROR, "最大抓取数为" + PICTURE_BATCH_FETCH_COUNT);
+
+        // 抓取内容
+        List<String> urlList = this.fetchPicturesUrlFromBing(searchText);
+
+        // 依次处理图片并上传
+        int successCount = 0;
+        for (String fileUrl : urlList) {
+            // 处理地址
+            if (StrUtil.isBlank(fileUrl)) {
+                continue;
+            }
+            int qMarkIndex = fileUrl.indexOf("?");
+            if (qMarkIndex != -1) {
+                fileUrl = fileUrl.substring(0, qMarkIndex);
+            }
+
+            // 上传
+            try {
+                PictureVO pictureVO = this.uploadPicture(fileUrl, null, userId, searchText + RandomUtil.randomString(8));
+                log.info("图片上传成功, id = {}", pictureVO.getId());
+            } catch (Exception e) {
+                continue;
+            }
+
+            ++successCount;
+            if (successCount >= count) {
+                break;
+            }
+        }
+
+
+        return successCount;
+    }
+
+    /**
+     * 从bing接口中获取图片
+     *
+     * @param searchText 关键词
+     * @return 图片地址列表
+     */
+    private List<String> fetchPicturesUrlFromBing(String searchText) {
+        String fetchUrl = String.format(PICTURE_FETCH_URL_FOR_BING, searchText);
+        Document document;
+        try {
+            document = Jsoup.connect(fetchUrl).get();
+        } catch (IOException e) {
+            log.error("获取页面失败：" + fetchUrl, e);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "图片获取接口错误");
+        }
+
+        // 解析内容
+        Element mainDiv = document.getElementsByClass("dgControl").first();
+        if (ObjUtil.isEmpty(mainDiv)) {
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "图片接口元素获取失败");
+        }
+
+        // 这种方法只能获取缩略图
+//        Elements imgElements = mainDiv.select("img.mimg");
+//        List<String> res = new ArrayList<>();
+//        for (Element element : imgElements) {
+//            res.add(element.attr("src"));
+//        }
+
+        // 高清大图获取
+        Elements imgElements = mainDiv.select(".iusc");
+        List<String> res = new ArrayList<>();
+        for (Element element : imgElements) {
+            String url = (String) JSONUtil.toBean(element.attr("m"), HashMap.class).get("murl");
+            res.add(url);
+        }
+        return res;
     }
 }
 
