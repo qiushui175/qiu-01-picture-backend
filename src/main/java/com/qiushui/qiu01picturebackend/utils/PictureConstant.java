@@ -79,4 +79,14 @@ public interface PictureConstant {
      * bing图片接口地址
      */
     String PICTURE_FETCH_URL_FOR_BING = "https://cn.bing.com/images/async?q=%s&mmasync=1";
+
+    /**
+     * redis中的key前缀
+     */
+    String PICTURE_KEY_PREFIX_IN_REDIS = "qiu:picture:";
+
+    /**
+     * 图片key过期的最小时间（秒）
+     */
+    Long PICTURE_KEY_EXPIRE_IN_REDIS = 300L;
 }

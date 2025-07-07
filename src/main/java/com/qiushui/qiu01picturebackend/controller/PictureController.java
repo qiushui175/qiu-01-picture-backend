@@ -1,6 +1,7 @@
 package com.qiushui.qiu01picturebackend.controller;
 
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
@@ -21,15 +22,18 @@ import com.qiushui.qiu01picturebackend.utils.ResultUtils;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.util.DigestUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
-import static com.qiushui.qiu01picturebackend.utils.PictureConstant.PICTURE_CATEGORY_LIST;
-import static com.qiushui.qiu01picturebackend.utils.PictureConstant.PICTURE_TAG_LIST;
+import static com.qiushui.qiu01picturebackend.utils.PictureConstant.*;
 import static com.qiushui.qiu01picturebackend.utils.UserConstant.ADMIN_ROLE_STR;
 
 /**
@@ -51,6 +55,9 @@ public class PictureController {
 
     @Resource
     private PictureService pictureService;
+
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
 
     /**
      * [管理员] 上传图片
@@ -198,6 +205,52 @@ public class PictureController {
     }
 
     /**
+     * 查询图片信息并分页(添加redis缓存)
+     *
+     * @param pictureQueryRequest 查询条件
+     * @return 查询到的分页
+     */
+    @PostMapping("/list/page/vo/cache")
+    public BaseResponse<Page<PictureVO>> listPictureVOByPageUsingCache(@RequestBody PictureQueryRequest pictureQueryRequest) {
+        ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
+
+        long currentPage = pictureQueryRequest.getCurrent();
+        long pageSize = pictureQueryRequest.getPageSize();
+        ThrowUtils.throwIf(currentPage < 0 || pageSize <= 0, ErrorCode.PARAMS_ERROR);
+
+        // 限制爬虫
+        ThrowUtils.throwIf(pageSize > 20, ErrorCode.PARAMS_ERROR);
+
+        // 重要！给普通用户添加只查看审核通过的信息限制
+        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+
+
+        // 构建缓存查询
+        String queryCondition = JSONUtil.toJsonStr(pictureQueryRequest);
+        String hashKey = DigestUtils.md5DigestAsHex(queryCondition.getBytes());
+        String redisKey = String.format(PICTURE_KEY_PREFIX_IN_REDIS + "listPictureVOByPage:%s", hashKey);
+        // 操作redis
+        ValueOperations<String, String> opsForValue = stringRedisTemplate.opsForValue();
+        String cacheValue = opsForValue.get(redisKey);
+        if(cacheValue != null){
+            // 缓存命中
+            Page cachePage = JSONUtil.toBean(cacheValue, Page.class);
+            return ResultUtils.success(cachePage);
+        }
+
+        // 数据库查询
+        Page<PictureVO> pictureVOPage = pictureService.listPictureVOByPage(pictureQueryRequest);
+
+        // 缓存未命中时
+        String newCacheValue = JSONUtil.toJsonStr(pictureVOPage);
+        long cacheExpireTime = PICTURE_KEY_EXPIRE_IN_REDIS + RandomUtil.randomLong(0, PICTURE_KEY_EXPIRE_IN_REDIS);
+        opsForValue.set(redisKey, newCacheValue, cacheExpireTime, TimeUnit.SECONDS);
+
+        return ResultUtils.success(pictureVOPage);
+    }
+
+
+    /**
      * 查询图片信息并分页
      *
      * @param pictureQueryRequest 查询条件
@@ -281,7 +334,12 @@ public class PictureController {
         return ResultUtils.success(true);
     }
 
-
+    /**
+     * 批量添加图片
+     * @param pictureUploadRequest 包含关键字和条数的请求
+     * @param request 网络请求
+     * @return 成功添加的条数
+     */
     @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     @PostMapping("/upload/batch")
     public BaseResponse<Integer> uploadPictureByBatch(@RequestBody PictureUploadByBatchRequest pictureUploadRequest, HttpServletRequest request) {
