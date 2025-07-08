@@ -4,10 +4,14 @@ import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.cache.LocalCacheStringManager;
+import com.qiushui.qiu01picturebackend.manager.cache.RedisStringManager;
 import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.*;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
@@ -30,6 +34,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -50,14 +55,32 @@ import static com.qiushui.qiu01picturebackend.utils.UserConstant.ADMIN_ROLE_STR;
 @Slf4j
 public class PictureController {
 
+    /**
+     * 用户服务
+     */
     @Resource
     private UserService userService;
 
+    /**
+     * 图片服务
+     */
     @Resource
     private PictureService pictureService;
 
+    /**
+     * redis
+     */
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+
+    /**
+     * 本地缓存构造
+     */
+    private final Cache<String, String> LOCAL_CACHE = Caffeine.newBuilder()
+            .initialCapacity(1024) // 初始容量
+            .maximumSize(10_000L) // 最大条数
+            .expireAfterWrite(Duration.ofMinutes(5)) // 过期时间
+            .build();
 
     /**
      * [管理员] 上传图片
@@ -80,8 +103,9 @@ public class PictureController {
 
     /**
      * 通过url上传文件
+     *
      * @param pictureUploadRequest 上传请求
-     * @param request 网络请求
+     * @param request              网络请求
      * @return 请求结果
      */
     @PostMapping("/upload/url")
@@ -173,7 +197,7 @@ public class PictureController {
         boolean authCondition = false;
         try {
             authCondition = UserRoleEnum.ADMIN.equals(UserRoleEnum.getEnumByValue(userService.getLoginUser(request).getUserRole()));
-        }catch (BusinessException e){
+        } catch (BusinessException e) {
             // 未登录但是不拦截
         }
 
@@ -232,7 +256,7 @@ public class PictureController {
         // 操作redis
         ValueOperations<String, String> opsForValue = stringRedisTemplate.opsForValue();
         String cacheValue = opsForValue.get(redisKey);
-        if(cacheValue != null){
+        if (cacheValue != null) {
             // 缓存命中
             Page cachePage = JSONUtil.toBean(cacheValue, Page.class);
             return ResultUtils.success(cachePage);
@@ -245,6 +269,97 @@ public class PictureController {
         String newCacheValue = JSONUtil.toJsonStr(pictureVOPage);
         long cacheExpireTime = PICTURE_KEY_EXPIRE_IN_REDIS + RandomUtil.randomLong(0, PICTURE_KEY_EXPIRE_IN_REDIS);
         opsForValue.set(redisKey, newCacheValue, cacheExpireTime, TimeUnit.SECONDS);
+
+        return ResultUtils.success(pictureVOPage);
+    }
+
+    /**
+     * 本地缓存优化
+     *
+     * @param pictureQueryRequest 查询请求
+     * @return 分页结果
+     */
+    @PostMapping("/list/page/vo/local_cache")
+    public BaseResponse<Page<PictureVO>> listPictureVOByPageUsingLocalCache(@RequestBody PictureQueryRequest pictureQueryRequest) {
+        ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
+
+        long currentPage = pictureQueryRequest.getCurrent();
+        long pageSize = pictureQueryRequest.getPageSize();
+        ThrowUtils.throwIf(currentPage < 0 || pageSize <= 0, ErrorCode.PARAMS_ERROR);
+
+        // 限制爬虫
+        ThrowUtils.throwIf(pageSize > 20, ErrorCode.PARAMS_ERROR);
+
+        // 重要！给普通用户添加只查看审核通过的信息限制
+        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+
+
+        // 构建缓存查询
+        String queryCondition = JSONUtil.toJsonStr(pictureQueryRequest);
+        String hashKey = DigestUtils.md5DigestAsHex(queryCondition.getBytes());
+        String localCacheKey = String.format("listPictureVOByPage:%s", hashKey);
+        // 操作本地缓存
+        String cacheValue = LOCAL_CACHE.getIfPresent(localCacheKey);
+        if (cacheValue != null) {
+            // 缓存命中
+            Page cachePage = JSONUtil.toBean(cacheValue, Page.class);
+            return ResultUtils.success(cachePage);
+        }
+
+        // 数据库查询
+        Page<PictureVO> pictureVOPage = pictureService.listPictureVOByPage(pictureQueryRequest);
+
+        // 缓存未命中时
+        String newCacheValue = JSONUtil.toJsonStr(pictureVOPage);
+        LOCAL_CACHE.put(localCacheKey, newCacheValue);
+
+        return ResultUtils.success(pictureVOPage);
+    }
+
+    @Resource
+    private RedisStringManager<PictureQueryRequest, Page> redisStringManagerForListPicture;
+
+    @PostMapping("/list/page/vo/new_redis")
+    public BaseResponse<Page<PictureVO>> listPictureVOByPageUsingNewRedis(@RequestBody PictureQueryRequest pictureQueryRequest) {
+        ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
+
+        long currentPage = pictureQueryRequest.getCurrent();
+        long pageSize = pictureQueryRequest.getPageSize();
+        ThrowUtils.throwIf(currentPage < 0 || pageSize <= 0, ErrorCode.PARAMS_ERROR);
+
+        // 限制爬虫
+        ThrowUtils.throwIf(pageSize > 20, ErrorCode.PARAMS_ERROR);
+
+        // 重要！给普通用户添加只查看审核通过的信息限制
+        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+
+        // 构建缓存查询
+        Page<PictureVO> pictureVOPage = redisStringManagerForListPicture.get(
+                pictureQueryRequest, pictureService::listPictureVOByPage, Page.class);
+
+        return ResultUtils.success(pictureVOPage);
+    }
+
+
+    @Resource
+    private LocalCacheStringManager<PictureQueryRequest, Page> localCacheStringManagerForListPicture;
+    @PostMapping("/list/page/vo/new_local")
+    public BaseResponse<Page<PictureVO>> listPictureVOByPageUsingNewLocal(@RequestBody PictureQueryRequest pictureQueryRequest) {
+        ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
+
+        long currentPage = pictureQueryRequest.getCurrent();
+        long pageSize = pictureQueryRequest.getPageSize();
+        ThrowUtils.throwIf(currentPage < 0 || pageSize <= 0, ErrorCode.PARAMS_ERROR);
+
+        // 限制爬虫
+        ThrowUtils.throwIf(pageSize > 20, ErrorCode.PARAMS_ERROR);
+
+        // 重要！给普通用户添加只查看审核通过的信息限制
+        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+
+        // 构建缓存查询
+        Page<PictureVO> pictureVOPage = localCacheStringManagerForListPicture.get(
+                pictureQueryRequest, pictureService::listPictureVOByPage, Page.class);
 
         return ResultUtils.success(pictureVOPage);
     }
@@ -336,8 +451,9 @@ public class PictureController {
 
     /**
      * 批量添加图片
+     *
      * @param pictureUploadRequest 包含关键字和条数的请求
-     * @param request 网络请求
+     * @param request              网络请求
      * @return 成功添加的条数
      */
     @UserAuthCheck(needRole = ADMIN_ROLE_STR)
