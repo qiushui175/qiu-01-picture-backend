@@ -127,6 +127,10 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         picture.setPicHeight(uploadPictureResult.getPicHeight());
         picture.setPicScale(uploadPictureResult.getPicScale());
         picture.setPicFormat(uploadPictureResult.getPicFormat());
+        picture.setRawUrl(uploadPictureResult.getRawUrl());
+
+        // 补充缩略图地址
+        picture.setThumbnailUrl(uploadPictureResult.getThumbnailUrl());
 
         return picture;
     }

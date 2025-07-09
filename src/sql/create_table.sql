@@ -61,3 +61,13 @@ ALTER TABLE picture
 
 -- 创建基于 reviewStatus 列的索引
 CREATE INDEX idx_reviewStatus ON picture (reviewStatus);
+
+-- 添加缩略图支持
+use qiu_picture;
+Alter TABLE picture
+    ADD COLUMN thumbnailUrl varchar(512) NULL COMMENT '缩略图url';
+
+-- 添加原图支持
+use qiu_picture;
+Alter TABLE picture
+    ADD COLUMN rawUrl varchar(512) NULL COMMENT '原图url';

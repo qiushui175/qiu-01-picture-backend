@@ -9,7 +9,7 @@ import java.io.Serializable;
  * @version 1.0
  * @className UploadPictureResult
  * @packageName com.qiushui.qiu01picturebackend.model.dto.picture
- * @Description
+ * @Description 作为图片上传的中间层结果
  * @date 2025/7/1 16:15
  * @since 1.0
  */
@@ -21,6 +21,16 @@ public class UploadPictureResult implements Serializable {
      * 图片地址
      */
     private String url;
+
+    /**
+     * 图片缩略图 url
+     */
+    private String thumbnailUrl;
+
+    /**
+     * 图片原图 url
+     */
+    private String rawUrl;
 
     /**
      * 图片名称

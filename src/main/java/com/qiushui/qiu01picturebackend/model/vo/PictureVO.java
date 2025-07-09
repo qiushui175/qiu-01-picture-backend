@@ -30,6 +30,16 @@ public class PictureVO {
     private String url;
 
     /**
+     * 图片缩略图 url
+     */
+    private String thumbnailUrl;
+
+    /**
+     * 图片原图 url
+     */
+    private String rawUrl;
+
+    /**
      * 图片名称
      */
     private String name;

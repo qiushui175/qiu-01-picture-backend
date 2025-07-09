@@ -89,4 +89,6 @@ public interface PictureConstant {
      * 图片key过期的最小时间（秒）
      */
     Long PICTURE_KEY_EXPIRE_IN_REDIS = 300L;
+
+    Long PICTURE_THUMBNAIL_MIN_LENGTH = 20L * 1024;
 }

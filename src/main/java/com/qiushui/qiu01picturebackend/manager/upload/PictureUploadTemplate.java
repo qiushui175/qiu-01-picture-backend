@@ -1,5 +1,6 @@
 package com.qiushui.qiu01picturebackend.manager.upload;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.NumberUtil;
@@ -43,9 +44,9 @@ public abstract class PictureUploadTemplate {
     /**
      * 上传图片对象并且获取结果
      *
-     * @param fileSource    图片上传请求
+     * @param fileSource       图片上传请求
      * @param uploadPathPrefix 文件路径前缀
-     * @param setDefaultName 文件名称，为空的话可以自动生成
+     * @param setDefaultName   文件名称，为空的话可以自动生成
      * @return 结果对象
      */
     public UploadPictureResult uploadPicture(Object fileSource, String uploadPathPrefix, String setDefaultName) {
@@ -54,7 +55,14 @@ public abstract class PictureUploadTemplate {
         // 校验图片
         validPicture(fileSource);
         // 图片上传地址
-        String originalFilename = StrUtil.isNotBlank(setDefaultName) ? setDefaultName : getOriginalFilename(fileSource);
+        String originalFilename = null;
+        if(StrUtil.isNotBlank(setDefaultName)){
+            String fileSourceStr = (String) fileSource;
+            int lastIndex = fileSourceStr.lastIndexOf(".");
+            originalFilename = setDefaultName + fileSourceStr.substring(lastIndex);
+        }else {
+            originalFilename = getOriginalFilename(fileSource);
+        }
         String picturePath = getFilePath(uploadPathPrefix, originalFilename);
 
         // 将文件上传到cos并且得到结果
@@ -71,13 +79,21 @@ public abstract class PictureUploadTemplate {
 
             // 获取处理后的结果
             List<CIObject> objectList = getProcessObjectList(putObjectResult);
-            CIObject ciObject = objectList.get(0);
-            if(ciObject != null){
-                return getUploadPictureResultFromImageInfo(ciObject, originalFilename);
+            if (CollUtil.isNotEmpty(objectList)) {
+                CIObject compressObject = objectList.get(0);
+                CIObject thumbnailObject = compressObject;
+                if (objectList.size() > 1) {
+                    thumbnailObject = objectList.get(1);
+                }
+                if (compressObject != null) {
+                    return getUploadPictureResultFromImageInfo(imageInfo, compressObject,
+                            thumbnailObject, picturePath, originalFilename, FileUtil.size(file));
+                }
             }
 
             // 封装信息
-            UploadPictureResult uploadPictureResult = getUploadPictureResultFromImageInfo(imageInfo, picturePath, originalFilename, FileUtil.size(file));
+            UploadPictureResult uploadPictureResult = getUploadPictureResultFromImageInfo(imageInfo,
+                    picturePath, originalFilename, FileUtil.size(file));
 
             return uploadPictureResult;
         } catch (Exception e) {
@@ -95,12 +111,14 @@ public abstract class PictureUploadTemplate {
 
     /**
      * 对文件进行校验
+     *
      * @param fileSource 文件源
      */
     protected abstract void validPicture(Object fileSource);
 
     /**
      * 获取文件的原始名称
+     *
      * @param fileSource 文件源
      * @return 文件的原始名称
      */
@@ -108,13 +126,17 @@ public abstract class PictureUploadTemplate {
 
     /**
      * 将文件存储到指定对象中
+     *
      * @param fileSource 文件源
-     * @param toFile 指定的文件
+     * @param toFile     指定的文件
      */
     protected abstract void transferToFile(Object fileSource, File toFile);
 
 
-    private UploadPictureResult getUploadPictureResultFromImageInfo(CIObject imageInfo, String originalFilename){
+    private UploadPictureResult getUploadPictureResultFromImageInfo(ImageInfo imageInfo, CIObject compressObject,
+                                                                    CIObject thumbnailObject, String picturePath,
+                                                                    String originalFilename, Long originalFileSize
+    ) {
         // 封装结果
         int picWidth = imageInfo.getWidth();
         int picHeight = imageInfo.getHeight();
@@ -122,14 +144,22 @@ public abstract class PictureUploadTemplate {
         double picScale = NumberUtil.round(1.0 * picWidth / picHeight, 2).doubleValue();
 
         UploadPictureResult uploadPictureResult = new UploadPictureResult();
-        uploadPictureResult.setUrl(cosClientConfig.getHost() + "/" + imageInfo.getKey());
+        uploadPictureResult.setUrl(cosClientConfig.getHost() + "/" + compressObject.getKey());
         // fixme 对这里获取名字的方式与结果有歧义
         uploadPictureResult.setName(FileUtil.mainName(originalFilename));
-        uploadPictureResult.setPicSize(imageInfo.getSize().longValue());
+//        uploadPictureResult.setPicSize(compressObject.getSize().longValue());
+        uploadPictureResult.setPicSize(originalFileSize);
         uploadPictureResult.setPicWidth(picWidth);
         uploadPictureResult.setPicHeight(picHeight);
         uploadPictureResult.setPicScale(picScale);
         uploadPictureResult.setPicFormat(picFormat);
+
+        // 添加缩略图url
+        uploadPictureResult.setThumbnailUrl(cosClientConfig.getHost() + "/" + thumbnailObject.getKey());
+
+        // 添加原图url
+        uploadPictureResult.setRawUrl(cosClientConfig.getHost() + "/" + picturePath);
+
         return uploadPictureResult;
     }
 

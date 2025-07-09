@@ -15,6 +15,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.qiushui.qiu01picturebackend.utils.PictureConstant.PICTURE_THUMBNAIL_MIN_LENGTH;
+
 /**
  * @author qiu
  * @version 1.0
@@ -79,6 +81,15 @@ public class CosManager {
         compressRule.setBucket(cosClientConfig.getBucket());
         compressRule.setRule("imageMogr2/format/webp");
         rules.add(compressRule);
+
+        // 缩略图处理，对小于阈值的图片不进行处理
+        if(file.length() > PICTURE_THUMBNAIL_MIN_LENGTH){
+            PicOperations.Rule thumbnailRule = new PicOperations.Rule();
+            thumbnailRule.setFileId(FileUtil.mainName(filePath) + "_thumbnail." + FileUtil.getSuffix(filePath));
+            thumbnailRule.setBucket(cosClientConfig.getBucket());
+            thumbnailRule.setRule(String.format("imageMogr2/thumbnail/%sx%s", 512, 512));
+            rules.add(thumbnailRule);
+        }
 
         // 进行配置
         picOperations.setRules(rules);
