@@ -1,5 +1,6 @@
 package com.qiushui.qiu01picturebackend.manager;
 
+import cn.hutool.core.io.FileUtil;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.model.COSObject;
 import com.qcloud.cos.model.GetObjectRequest;
@@ -11,6 +12,8 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * @author qiu
@@ -65,8 +68,21 @@ public class CosManager {
         // 图片处理器
         PicOperations picOperations = new PicOperations();
         picOperations.setIsPicInfo(1); // 1表示返回原图信息
-        putObjectRequest.setPicOperations(picOperations); // 配置处理器
 
+        // 图片处理的规则列表
+        List<PicOperations.Rule> rules = new ArrayList<>();
+
+        // 图片压缩
+        String webpKey = FileUtil.mainName(filePath) + ".webp";
+        PicOperations.Rule compressRule = new PicOperations.Rule();
+        compressRule.setFileId(webpKey);
+        compressRule.setBucket(cosClientConfig.getBucket());
+        compressRule.setRule("imageMogr2/format/webp");
+        rules.add(compressRule);
+
+        // 进行配置
+        picOperations.setRules(rules);
+        putObjectRequest.setPicOperations(picOperations); // 配置处理器
         // 请求结果
         return cosClient.putObject(putObjectRequest);
     }

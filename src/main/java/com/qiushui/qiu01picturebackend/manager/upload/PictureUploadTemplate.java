@@ -6,6 +6,7 @@ import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.qcloud.cos.model.PutObjectResult;
+import com.qcloud.cos.model.ciModel.persistence.CIObject;
 import com.qcloud.cos.model.ciModel.persistence.ImageInfo;
 import com.qiushui.qiu01picturebackend.config.CosClientConfig;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
@@ -17,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import javax.annotation.Resource;
 import java.io.File;
 import java.util.Date;
+import java.util.List;
 
 import static com.qiushui.qiu01picturebackend.utils.PictureConstant.PICTURE_FILENAME_RANDOM_LEN;
 
@@ -66,6 +68,14 @@ public abstract class PictureUploadTemplate {
             PutObjectResult putObjectResult = cosManager.putPictureObject(picturePath, file);
             // 得到图片原始信息
             ImageInfo imageInfo = getImageInfoFromObjectResult(putObjectResult);
+
+            // 获取处理后的结果
+            List<CIObject> objectList = getProcessObjectList(putObjectResult);
+            CIObject ciObject = objectList.get(0);
+            if(ciObject != null){
+                return getUploadPictureResultFromImageInfo(ciObject, originalFilename);
+            }
+
             // 封装信息
             UploadPictureResult uploadPictureResult = getUploadPictureResultFromImageInfo(imageInfo, picturePath, originalFilename, FileUtil.size(file));
 
@@ -77,6 +87,10 @@ public abstract class PictureUploadTemplate {
             deleteTempFile(file);
         }
         return null;
+    }
+
+    private List<CIObject> getProcessObjectList(PutObjectResult putObjectResult) {
+        return putObjectResult.getCiUploadResult().getProcessResults().getObjectList();
     }
 
     /**
@@ -98,6 +112,26 @@ public abstract class PictureUploadTemplate {
      * @param toFile 指定的文件
      */
     protected abstract void transferToFile(Object fileSource, File toFile);
+
+
+    private UploadPictureResult getUploadPictureResultFromImageInfo(CIObject imageInfo, String originalFilename){
+        // 封装结果
+        int picWidth = imageInfo.getWidth();
+        int picHeight = imageInfo.getHeight();
+        String picFormat = imageInfo.getFormat();
+        double picScale = NumberUtil.round(1.0 * picWidth / picHeight, 2).doubleValue();
+
+        UploadPictureResult uploadPictureResult = new UploadPictureResult();
+        uploadPictureResult.setUrl(cosClientConfig.getHost() + "/" + imageInfo.getKey());
+        // fixme 对这里获取名字的方式与结果有歧义
+        uploadPictureResult.setName(FileUtil.mainName(originalFilename));
+        uploadPictureResult.setPicSize(imageInfo.getSize().longValue());
+        uploadPictureResult.setPicWidth(picWidth);
+        uploadPictureResult.setPicHeight(picHeight);
+        uploadPictureResult.setPicScale(picScale);
+        uploadPictureResult.setPicFormat(picFormat);
+        return uploadPictureResult;
+    }
 
     private UploadPictureResult getUploadPictureResultFromImageInfo(ImageInfo imageInfo, String picturePath, String originalFilename, Long fileSize) {
         // 封装结果
