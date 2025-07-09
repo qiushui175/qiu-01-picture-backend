@@ -12,6 +12,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.CosManager;
 import com.qiushui.qiu01picturebackend.manager.FileManager;
 import com.qiushui.qiu01picturebackend.manager.upload.FilePictureUpload;
 import com.qiushui.qiu01picturebackend.manager.upload.PictureUploadTemplate;
@@ -19,7 +20,6 @@ import com.qiushui.qiu01picturebackend.manager.upload.UrlPictureUpload;
 import com.qiushui.qiu01picturebackend.mapper.PictureMapper;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureUploadByBatchRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.UploadPictureResult;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.User;
@@ -35,6 +35,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -72,6 +73,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         if (pictureId != null) {
             boolean exists = this.lambdaQuery().eq(Picture::getId, pictureId).exists();
             ThrowUtils.throwIf(!exists, ErrorCode.NOT_FOUND_ERROR, "图片不存在");
+
+            // 否则清理之前的图片对象
+            this.clearCosPictureFile(pictureId);
         }
 
         // 上传图片
@@ -489,6 +493,65 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             res.add(url);
         }
         return res;
+    }
+
+    @Resource
+    private CosManager cosManager;
+
+    @Async
+    @Override
+    public void clearCosPictureFile(Picture oldPicture) {
+
+        String thumbnailUrl = oldPicture.getThumbnailUrl();
+        String compressUrl = oldPicture.getUrl();
+        String rawUrl = oldPicture.getRawUrl();
+
+        // 判断是否被多条记录引用
+        long count_1 = this.lambdaQuery().eq(Picture::getThumbnailUrl, thumbnailUrl).count();
+        if (count_1 > 1) {
+            return;
+        }
+        cosManager.deleteObject(extractObjectKey(thumbnailUrl));
+        log.info(String.format("图片 %s 已删除", thumbnailUrl));
+
+        long count_2 = this.lambdaQuery().eq(Picture::getUrl, compressUrl).count();
+        if (count_2 > 1) {
+            return;
+        }
+        cosManager.deleteObject(extractObjectKey(compressUrl));
+        log.info(String.format("图片 %s 已删除", compressUrl));
+
+        long count_3 = this.lambdaQuery().eq(Picture::getRawUrl, rawUrl).count();
+        if (count_3 > 1) {
+            return;
+        }
+        cosManager.deleteObject(extractObjectKey(rawUrl));
+        log.info(String.format("图片 %s 已删除", rawUrl));
+
+        return;
+    }
+
+
+    @Async
+    @Override
+    public void clearCosPictureFile(Long pictureId) {
+        log.info("delete id: {}", pictureId);
+        log.info("delete obj: {}", this.getById(pictureId));
+        clearCosPictureFile(this.getById(pictureId));
+    }
+
+
+    private String extractObjectKey(String url) {
+        if (url == null || !url.startsWith("https://")) {
+            return url; // 如果不是URL格式，直接返回
+        }
+
+        int index = url.indexOf("/", 8); // 从第8个字符开始找第一个斜杠(跳过https://)
+        if (index != -1) {
+            return url.substring(index + 1); // 截取斜杠后面的部分
+        }
+
+        return url;
     }
 }
 

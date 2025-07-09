@@ -126,15 +126,20 @@ public class PictureController {
      */
     @PostMapping("/delete")
     public BaseResponse<Boolean> deletePicture(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
-        ThrowUtils.throwIf(deleteRequest == null || deleteRequest.getId() <= 0, ErrorCode.PARAMS_ERROR);
+        Long picId = deleteRequest.getId();
+        ThrowUtils.throwIf(deleteRequest == null || picId == null || picId <= 0, ErrorCode.PARAMS_ERROR);
 
         // 在这里进行权限校验
-        boolean access = pictureService.hasHandleAuth(deleteRequest.getId(), userService.getLoginUser(request).getId());
+        boolean access = pictureService.hasHandleAuth(picId, userService.getLoginUser(request).getId());
         ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
 
         // 在这里进行删除
-        boolean deleteRes = pictureService.removeById(deleteRequest.getId());
+        Picture oldPic = pictureService.getById(picId);
+        boolean deleteRes = pictureService.removeById(picId);
         ThrowUtils.throwIf(!deleteRes, ErrorCode.OPERATION_ERROR);
+
+        // 清除文件
+        pictureService.clearCosPictureFile(oldPic);
 
         return ResultUtils.success(true);
     }
@@ -343,6 +348,7 @@ public class PictureController {
 
     @Resource
     private LocalCacheStringManager<PictureQueryRequest, Page> localCacheStringManagerForListPicture;
+
     @PostMapping("/list/page/vo/new_local")
     public BaseResponse<Page<PictureVO>> listPictureVOByPageUsingNewLocal(@RequestBody PictureQueryRequest pictureQueryRequest) {
         ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);

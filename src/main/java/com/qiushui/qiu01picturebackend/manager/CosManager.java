@@ -97,4 +97,12 @@ public class CosManager {
         // 请求结果
         return cosClient.putObject(putObjectRequest);
     }
+
+    /**
+     * 删除cos对象
+     * @param filePath 文件路径
+     */
+    public void deleteObject(String filePath) {
+        cosClient.deleteObject(cosClientConfig.getBucket(), filePath);
+    }
 }

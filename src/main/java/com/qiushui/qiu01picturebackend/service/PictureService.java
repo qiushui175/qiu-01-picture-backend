@@ -94,4 +94,12 @@ public interface PictureService extends IService<Picture> {
      * @return 获取到的实际条数
      */
     Integer uploadPictureByBatch(String searchText, Integer count, Long userId);
+
+    /**
+     * 清除在cos中的文件
+     * @param oldPicture 图片文件
+     */
+    void clearCosPictureFile(Picture oldPicture);
+
+    void clearCosPictureFile(Long pictureId);
 }

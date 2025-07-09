@@ -21,20 +21,23 @@ public class GlobalExceptionHandler {
 
     // 这个注解表示只要出现了这个异常就会返回这样的结果
     @ExceptionHandler(BusinessException.class)
-    public BaseResponse<?> businessExceptionHandler(BusinessException e){
+    public BaseResponse<?> businessExceptionHandler(BusinessException e) {
         log.error(e.getMessage());
+        if (e.getMessage() == null) e.printStackTrace();
         return ResultUtils.error(e.getCode(), e.getMessage());
     }
 
     @ExceptionHandler(RuntimeException.class)
-    public BaseResponse<?> businessExceptionHandler(RuntimeException e){
+    public BaseResponse<?> businessExceptionHandler(RuntimeException e) {
         log.error(e.getMessage());
+        if (e.getMessage() == null) e.printStackTrace();
         return ResultUtils.error(ErrorCode.SYSTEM_ERROR, "[系统]运行错误");
     }
 
     @ExceptionHandler(Exception.class)
-    public BaseResponse<?> businessExceptionHandler(Exception e){
+    public BaseResponse<?> businessExceptionHandler(Exception e) {
         log.error(e.getMessage());
+        if (e.getMessage() == null) e.printStackTrace();
         return ResultUtils.error(ErrorCode.SYSTEM_ERROR, "[系统]未知错误");
     }
 }
