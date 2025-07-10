@@ -9,8 +9,8 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.mapper.SpaceMapper;
+import com.qiushui.qiu01picturebackend.model.dto.space.SpaceAddRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceQueryRequest;
-import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.enums.SpaceLevelEnum;
@@ -20,7 +20,9 @@ import com.qiushui.qiu01picturebackend.model.vo.UserVO;
 import com.qiushui.qiu01picturebackend.service.SpaceService;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import java.util.*;
@@ -182,6 +184,59 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
         // 操作数据库
         boolean result = this.updateById(space);
         ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+    }
+
+
+    /**
+     * spring提供的编程式事务控制
+     */
+    @Resource
+    private TransactionTemplate transactionTemplate;
+
+    @Override
+    public long addSpace(SpaceAddRequest spaceAddRequest, Long userId) {
+        ThrowUtils.throwIf(spaceAddRequest == null, ErrorCode.PARAMS_ERROR);
+
+        Space space = new Space();
+        BeanUtils.copyProperties(spaceAddRequest, space);
+        if (StrUtil.isBlank(space.getSpaceName())) {
+            space.setSpaceName("默认空间");
+        }
+        if (space.getSpaceLevel() == null) {
+            space.setSpaceLevel(SpaceLevelEnum.COMMON.getValue());
+        }
+
+        // 填充容量和大小
+        this.fillSpaceBySpaceLevel(space);
+
+        // 校验
+        this.validSpace(space, true);
+
+        // 权限校验，非管理员只能创建普通权限
+        space.setUserId(userId);
+        ThrowUtils.throwIf(
+                SpaceLevelEnum.COMMON.getValue() != space.getSpaceLevel() && !userService.isAdmin(userId),
+                ErrorCode.NO_AUTH_ERROR, "无权限创建指定级别的空间"
+        );
+
+        // 重点！要对用户的操作进行加锁
+        String lock = String.valueOf(userId).intern();
+        synchronized (lock) {
+            // 使用spring控制事务
+            Long spaceId = transactionTemplate.execute(status -> {
+                // 判断是否已有空间
+                boolean exists = this.lambdaQuery().eq(Space::getUserId, userId).exists();
+                ThrowUtils.throwIf(exists, ErrorCode.OPERATION_ERROR, "重复创建空间");
+
+                // 创建
+                boolean save = this.save(space);
+                ThrowUtils.throwIf(!save, ErrorCode.OPERATION_ERROR, "操作失败");
+                return space.getId();
+            });
+
+            return Optional.ofNullable(spaceId).orElse(-1L);
+
+        }
     }
 
     /**

@@ -2,6 +2,7 @@ package com.qiushui.qiu01picturebackend.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.qiushui.qiu01picturebackend.model.dto.space.SpaceAddRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceQueryRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
@@ -69,4 +70,6 @@ public interface SpaceService extends IService<Space> {
      * @param space 空间
      */
     void updateSpace(Space space);
+
+    long addSpace(SpaceAddRequest spaceAddRequest, Long userId);
 }

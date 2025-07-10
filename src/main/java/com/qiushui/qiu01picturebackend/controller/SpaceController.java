@@ -5,6 +5,7 @@ import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
+import com.qiushui.qiu01picturebackend.model.dto.space.SpaceAddRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceEditRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceUpdateRequest;
@@ -202,4 +203,17 @@ public class SpaceController {
         return ResultUtils.success(true);
     }
 
+    /**
+     * 用于创建空间
+     * @param spaceAddRequest 创建空间请求
+     * @param request 网络请求
+     * @return 新建空间的id
+     */
+    @PostMapping("/add")
+    public BaseResponse<Long> addSpace(@RequestBody SpaceAddRequest spaceAddRequest, HttpServletRequest request) {
+        ThrowUtils.throwIf(spaceAddRequest == null, ErrorCode.PARAMS_ERROR);
+
+        long newId = spaceService.addSpace(spaceAddRequest, userService.getLoginUser(request).getId());
+        return ResultUtils.success(newId);
+    }
 }

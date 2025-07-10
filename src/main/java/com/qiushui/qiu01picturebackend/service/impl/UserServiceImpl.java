@@ -5,27 +5,23 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.mapper.UserMapper;
 import com.qiushui.qiu01picturebackend.model.dto.user.UserQueryRequest;
-import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.enums.UserRoleEnum;
 import com.qiushui.qiu01picturebackend.model.vo.LoginUserVO;
 import com.qiushui.qiu01picturebackend.model.vo.UserVO;
 import com.qiushui.qiu01picturebackend.service.UserService;
-import com.qiushui.qiu01picturebackend.mapper.UserMapper;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
 import javax.servlet.http.HttpServletRequest;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -260,31 +256,31 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             boolean isAsc = SortOrder.ASC.equals(sortOrder);
 
             switch (sortField) {
-                case "id":{
+                case "id": {
                     lambdaQueryWrapper.orderBy(true, isAsc, User::getId);
                     break;
                 }
-                case "userAccount":{
+                case "userAccount": {
                     lambdaQueryWrapper.orderBy(true, isAsc, User::getUserAccount);
                     break;
                 }
-                case "userName":{
+                case "userName": {
                     lambdaQueryWrapper.orderBy(true, isAsc, User::getUserName);
                     break;
                 }
-                case "userRole":{
+                case "userRole": {
                     lambdaQueryWrapper.orderBy(true, isAsc, User::getUserRole);
                     break;
                 }
-                case "createTime":{
+                case "createTime": {
                     lambdaQueryWrapper.orderBy(true, isAsc, User::getCreateTime);
                     break;
                 }
-                case "editTime":{
+                case "editTime": {
                     lambdaQueryWrapper.orderBy(true, isAsc, User::getEditTime);
                     break;
                 }
-                case "updateTime":{
+                case "updateTime": {
                     lambdaQueryWrapper.orderBy(true, isAsc, User::getUpdateTime);
                     break;
                 }
@@ -309,6 +305,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         pageForUserVo.setRecords(this.getUserVoList(pageForUser.getRecords()));
 
         return pageForUserVo;
+    }
+
+    @Override
+    public boolean isAdmin(User user) {
+        if (user == null) return false;
+        return UserRoleEnum.ADMIN.getValue().equals(user.getUserRole());
+    }
+
+    @Override
+    public boolean isAdmin(Long userId) {
+        if (userId == null) return false;
+        return isAdmin(this.getById(userId));
     }
 }
 

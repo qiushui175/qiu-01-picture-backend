@@ -116,4 +116,8 @@ public interface UserService extends IService<User> {
      * @return 对应用户的分页数据
      */
     Page<UserVO> listUserVOByPage(UserQueryRequest userQueryRequest);
+
+    boolean isAdmin(User user);
+
+    boolean isAdmin(Long userId);
 }
