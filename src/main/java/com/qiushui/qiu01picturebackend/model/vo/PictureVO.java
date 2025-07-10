@@ -25,6 +25,11 @@ public class PictureVO {
     private Long id;
 
     /**
+     * 所属的空间，如果为null则是公开空间
+     */
+    private Long spaceId;
+
+    /**
      * 图片 url
      */
     private String url;

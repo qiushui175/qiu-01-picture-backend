@@ -35,7 +35,7 @@ public interface PictureConstant {
     /**
      * 文件名称随机值长度
      */
-    Integer PICTURE_FILENAME_RANDOM_LEN = 16;
+    int PICTURE_FILENAME_RANDOM_LEN = 16;
 
     /**
      * 项目图库总文件夹
@@ -49,12 +49,12 @@ public interface PictureConstant {
     /**
      * 校验图片时的url最大长度
      */
-    Integer PICTURE_MAX_URL = 1024;
+    int PICTURE_MAX_URL = 1024;
 
     /**
      * 校验图片时的简介最大长度
      */
-    Integer PICTURE_MAX_INTRODUCTION = 1024;
+    int PICTURE_MAX_INTRODUCTION = 1024;
 
     /**
      * 默认标签列表
@@ -73,7 +73,7 @@ public interface PictureConstant {
     /**
      * 获取的最大批量条数
      */
-    Integer PICTURE_BATCH_FETCH_COUNT = 30;
+    int PICTURE_BATCH_FETCH_COUNT = 30;
 
     /**
      * bing图片接口地址
@@ -88,7 +88,7 @@ public interface PictureConstant {
     /**
      * 图片key过期的最小时间（秒）
      */
-    Long PICTURE_KEY_EXPIRE_IN_REDIS = 300L;
+    long PICTURE_KEY_EXPIRE_IN_REDIS = 300L;
 
-    Long PICTURE_THUMBNAIL_MIN_LENGTH = 20L * 1024;
+    long PICTURE_THUMBNAIL_MIN_LENGTH = 20L * 1024;
 }

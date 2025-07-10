@@ -122,6 +122,11 @@ public class Picture implements Serializable {
     private Date reviewTime;
 
     /**
+     * 所属的空间，如果为null则是公开空间
+     */
+    private Long spaceId;
+
+    /**
      * 是否删除
      */
     @TableLogic

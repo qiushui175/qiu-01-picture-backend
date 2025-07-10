@@ -1,0 +1,214 @@
+package com.qiushui.qiu01picturebackend.service.impl;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.qiushui.qiu01picturebackend.common.SortOrder;
+import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.mapper.SpaceMapper;
+import com.qiushui.qiu01picturebackend.model.dto.space.SpaceQueryRequest;
+import com.qiushui.qiu01picturebackend.model.entity.Picture;
+import com.qiushui.qiu01picturebackend.model.entity.Space;
+import com.qiushui.qiu01picturebackend.model.entity.User;
+import com.qiushui.qiu01picturebackend.model.enums.SpaceLevelEnum;
+import com.qiushui.qiu01picturebackend.model.enums.UserRoleEnum;
+import com.qiushui.qiu01picturebackend.model.vo.SpaceVO;
+import com.qiushui.qiu01picturebackend.model.vo.UserVO;
+import com.qiushui.qiu01picturebackend.service.SpaceService;
+import com.qiushui.qiu01picturebackend.service.UserService;
+import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.*;
+import java.util.stream.Collectors;
+
+
+/**
+ * @author 秋水丶
+ * @description 针对表【space(空间)】的数据库操作Service实现
+ * @createDate 2025-07-10 12:45:55
+ */
+@Service
+public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
+        implements SpaceService {
+
+    @Resource
+    private UserService userService;
+
+    @Override
+    public void validSpace(Space space, Boolean isAdding) {
+        ThrowUtils.throwIf(space == null, ErrorCode.PARAMS_ERROR);
+
+        Long id = space.getId();
+        String spaceName = space.getSpaceName();
+        Integer spaceLevel = space.getSpaceLevel();
+        SpaceLevelEnum spaceLevelEnum = SpaceLevelEnum.getEnumByValue(spaceLevel);
+
+        // 校验
+        ThrowUtils.throwIf(StrUtil.isBlank(spaceName), ErrorCode.PARAMS_ERROR, "空间名称不能为空");
+        ThrowUtils.throwIf(spaceName.length() > 50, ErrorCode.PARAMS_ERROR, "空间名称过长");
+        ThrowUtils.throwIf(spaceLevelEnum == null, ErrorCode.PARAMS_ERROR, "空间级别为空或错误");
+    }
+
+    @Override
+    public LambdaQueryWrapper<Space> getLambdaQueryWrapper(SpaceQueryRequest spaceQueryRequest) {
+
+        Long id = spaceQueryRequest.getId();
+        Long userId = spaceQueryRequest.getUserId();
+        String spaceName = spaceQueryRequest.getSpaceName();
+        Integer spaceLevel = spaceQueryRequest.getSpaceLevel();
+        String sortField = spaceQueryRequest.getSortField();
+        SortOrder sortOrder = spaceQueryRequest.getSortOrder();
+
+
+        // 拼接查询条件
+        LambdaQueryWrapper<Space> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(ObjUtil.isNotEmpty(id), Space::getId, id);
+        lambdaQueryWrapper.eq(ObjUtil.isNotEmpty(userId), Space::getUserId, userId);
+        lambdaQueryWrapper.eq(ObjUtil.isNotEmpty(spaceLevel), Space::getSpaceLevel, spaceLevel);
+        lambdaQueryWrapper.like(StrUtil.isNotBlank(spaceName), Space::getSpaceName, spaceName);
+
+        if (ObjUtil.isNotNull(sortOrder) && StrUtil.isNotBlank(sortField)) {
+            boolean isAsc = SortOrder.ASC.equals(sortOrder);
+
+            switch (sortField) {
+                case "id": {
+                    lambdaQueryWrapper.orderBy(true, isAsc, Space::getId);
+                    break;
+                }
+                case "spaceName": {
+                    lambdaQueryWrapper.orderBy(true, isAsc, Space::getSpaceName);
+                    break;
+                }
+                case "spaceLevel": {
+                    lambdaQueryWrapper.orderBy(true, isAsc, Space::getSpaceLevel);
+                    break;
+                }
+                case "userId": {
+                    lambdaQueryWrapper.orderBy(true, isAsc, Space::getUserId);
+                    break;
+                }
+            }
+
+        }
+
+        return lambdaQueryWrapper;
+    }
+
+    @Override
+    public SpaceVO getSpaceVO(Space space) {
+        SpaceVO spaceVO = SpaceVO.objToVO(space);
+        Long userId = spaceVO.getUserId();
+        if (userId != null && userId > 0) {
+            UserVO userVO = userService.getUserVo(userService.getById(userId));
+            spaceVO.setUser(userVO);
+        }
+        return spaceVO;
+    }
+
+    @Override
+    public Page<SpaceVO> listSpaceVOByPage(SpaceQueryRequest spaceQueryRequest) {
+
+        // 校验
+        ThrowUtils.throwIf(spaceQueryRequest == null, ErrorCode.PARAMS_ERROR, "请求参数为空");
+
+        // 获取请求查询对象
+        int current = spaceQueryRequest.getCurrent();
+        int pageSize = spaceQueryRequest.getPageSize();
+
+        // 查询
+        Page<Space> page = this.page(new Page<>(current, pageSize), this.getLambdaQueryWrapper(spaceQueryRequest));
+
+        // 视图转化
+        Page<SpaceVO> voPage = new Page<>(current, pageSize, page.getTotal());
+        voPage.setRecords(getSpaceVOForList(page.getRecords()));
+
+        return null;
+    }
+
+    @Override
+    public void fillSpaceBySpaceLevel(Space space) {
+        SpaceLevelEnum spaceLevelEnum = SpaceLevelEnum.getEnumByValue(space.getSpaceLevel());
+        ThrowUtils.throwIf(spaceLevelEnum == null, ErrorCode.PARAMS_ERROR, "空间级别未知");
+
+        Long maxSize = space.getMaxSize();
+        if (maxSize == null) {
+            space.setMaxSize(spaceLevelEnum.getMaxSize());
+        }
+
+        Long maxCount = space.getMaxCount();
+        if (maxCount == null) {
+            space.setMaxCount(spaceLevelEnum.getMaxCount());
+        }
+    }
+
+    @Override
+    public boolean hasHandleAuth(Long spaceId, Long userId) {
+        if (ObjUtil.hasNull(spaceId, userId)) return false;
+
+        Space space = this.getById(spaceId);
+        ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR, "未找到空间");
+        if (ObjUtil.equals(userId, space.getUserId())) {
+            // 表明是所属用户
+            return true;
+        }
+        User user = userService.getById(userId);
+        ThrowUtils.throwIf(user == null, ErrorCode.NO_AUTH_ERROR);
+        if (UserRoleEnum.ADMIN.equals(UserRoleEnum.getEnumByValue(user.getUserRole()))) {
+            // 表明是管理员
+            return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    public void updateSpace(Space space) {
+        // 校验图片
+        this.validSpace(space, false);
+
+        // 自动填充数据
+        this.fillSpaceBySpaceLevel(space);
+
+        // 判断是否存在
+        long id = space.getId();
+        Space oldSpace = this.getById(id);
+        ThrowUtils.throwIf(oldSpace == null, ErrorCode.NOT_FOUND_ERROR);
+
+        // 操作数据库
+        boolean result = this.updateById(space);
+        ThrowUtils.throwIf(!result, ErrorCode.OPERATION_ERROR);
+    }
+
+    /**
+     * 将实体列表转换为视图列表
+     *
+     * @param records 实体列表
+     * @return 记录列表
+     */
+    private List<SpaceVO> getSpaceVOForList(List<Space> records) {
+        // 空处理
+        if (CollUtil.isEmpty(records)) return new ArrayList<>();
+
+        // 列出用户集合
+        Set<Long> userSet = records.stream().map(Space::getUserId).collect(Collectors.toSet());
+        // 查询并匹配
+        Map<Long, UserVO> userVOMap = new HashMap<>();
+        for (Long userId : userSet) {
+            userVOMap.put(userId, userService.getUserVo(userService.getById(userId)));
+        }
+        List<SpaceVO> voList = records.stream().map(SpaceVO::objToVO).collect(Collectors.toList());
+        voList.forEach(e -> e.setUser(userVOMap.get(e.getUserId())));
+        return voList;
+    }
+
+
+}
+
+
+
+

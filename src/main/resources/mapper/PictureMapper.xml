@@ -6,6 +6,7 @@
 
     <resultMap id="BaseResultMap" type="com.qiushui.qiu01picturebackend.model.entity.Picture">
             <id property="id" column="id" jdbcType="BIGINT"/>
+        <id property="spaceId" column="spaceId" jdbcType="BIGINT"/>
             <result property="url" column="url" jdbcType="VARCHAR"/>
             <result property="thumbnailUrl" column="thumbnailUrl" jdbcType="VARCHAR"/>
             <result property="rawUrl" column="rawUrl" jdbcType="VARCHAR"/>
@@ -30,7 +31,8 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        id,url,name,thumbnailUrl,rawUrl
+        id
+        ,url,name,thumbnailUrl,rawUrl,spaceId
         introduction,category,tags,
         picSize,picWidth,picHeight,
         picScale,picFormat,userId,
