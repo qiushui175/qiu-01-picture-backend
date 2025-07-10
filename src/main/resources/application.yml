@@ -4,6 +4,11 @@ server:
   servlet:
     # 上下文路径 localhost:8080/api
     context-path: /api
+
+    # 指定过期时间
+    session:
+      cookie:
+        max-age: 2592000
 spring:
   application:
     name: qiu-picture-backed
@@ -12,6 +17,13 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB
+
+  # 添加登录缓存,设置一个月的过期时间
+  session:
+    store-type: redis
+    timeout: 2592000
+
+
 mybatis-plus:
   configuration:
     # 驼峰命名关闭
