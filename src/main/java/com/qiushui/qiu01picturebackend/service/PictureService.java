@@ -23,7 +23,7 @@ public interface PictureService extends IService<Picture> {
      * @param userId        用户id
      * @return 图片视图对象
      */
-    PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId, String setPictureName);
+    PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId, String setPictureName, Long spaceId);
 
     /**
      * 获取查询请求的接口
@@ -101,5 +101,30 @@ public interface PictureService extends IService<Picture> {
      */
     void clearCosPictureFile(Picture oldPicture);
 
+    /**
+     * 清除在cos中的文件
+     * @param pictureId 图片id
+     */
     void clearCosPictureFile(Long pictureId);
+
+    /**
+     * 检查用户对空间图片的操作权限
+     * @param loginUser 登录用户
+     * @param picture 空间图片
+     */
+    void checkSpacePictureAuth(User loginUser, Picture picture);
+
+    /**
+     * 检查用户对于空间的权限
+     * @param loginUser 登录用户
+     * @param spaceId 空间id
+     */
+    void checkSpaceAuth(User loginUser, Long spaceId);
+
+    /**
+     * 删除图片
+     * @param loginUser 当前用户
+     * @param picId 图片id
+     */
+    void deletePicture(User loginUser, Long picId);
 }

@@ -46,6 +46,8 @@ public interface PictureConstant {
      */
     String PICTURE_PUBLIC_DIR = "public";
 
+    String PICTURE_PRIVATE_DIR = "space";
+
     /**
      * 校验图片时的url最大长度
      */

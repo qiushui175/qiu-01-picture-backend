@@ -96,7 +96,8 @@ public class PictureController {
         User loginUser = userService.getLoginUser(request);
         ThrowUtils.throwIf(ObjUtil.hasNull(multipartFile, pictureUploadRequest, loginUser), ErrorCode.PARAMS_ERROR);
 
-        PictureVO pictureVO = pictureService.uploadPicture(multipartFile, pictureUploadRequest.getId(), loginUser.getId(), null);
+        PictureVO pictureVO = pictureService.uploadPicture(multipartFile,
+                pictureUploadRequest.getId(), loginUser.getId(), null, pictureUploadRequest.getSpaceId());
         return ResultUtils.success(pictureVO);
     }
 
@@ -113,7 +114,8 @@ public class PictureController {
         User loginUser = userService.getLoginUser(request);
         ThrowUtils.throwIf(ObjUtil.hasNull(pictureUploadRequest, loginUser), ErrorCode.PARAMS_ERROR);
 
-        PictureVO pictureVO = pictureService.uploadPicture(pictureUploadRequest.getFileUrl(), pictureUploadRequest.getId(), loginUser.getId(), null);
+        PictureVO pictureVO = pictureService.uploadPicture(pictureUploadRequest.getFileUrl(),
+                pictureUploadRequest.getId(), loginUser.getId(), null, pictureUploadRequest.getSpaceId());
         return ResultUtils.success(pictureVO);
     }
 
@@ -129,17 +131,7 @@ public class PictureController {
         Long picId = deleteRequest.getId();
         ThrowUtils.throwIf(deleteRequest == null || picId == null || picId <= 0, ErrorCode.PARAMS_ERROR);
 
-        // 在这里进行权限校验
-        boolean access = pictureService.hasHandleAuth(picId, userService.getLoginUser(request).getId());
-        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
-
-        // 在这里进行删除
-        Picture oldPic = pictureService.getById(picId);
-        boolean deleteRes = pictureService.removeById(picId);
-        ThrowUtils.throwIf(!deleteRes, ErrorCode.OPERATION_ERROR);
-
-        // 清除文件
-        pictureService.clearCosPictureFile(oldPic);
+        pictureService.deletePicture(userService.getLoginUser(request), picId);
 
         return ResultUtils.success(true);
     }
@@ -200,10 +192,16 @@ public class PictureController {
         // 普通用户无法获取到未过审的图片
         boolean reviewCondition = PictureReviewStatusEnum.PASS.equals(PictureReviewStatusEnum.getEnumByValue(picture.getReviewStatus()));
         boolean authCondition = false;
+        User loginUser = userService.getLoginUser(request);
         try {
-            authCondition = UserRoleEnum.ADMIN.equals(UserRoleEnum.getEnumByValue(userService.getLoginUser(request).getUserRole()));
+            authCondition = UserRoleEnum.ADMIN.equals(UserRoleEnum.getEnumByValue(loginUser.getUserRole()));
         } catch (BusinessException e) {
             // 未登录但是不拦截
+        }
+
+        // 空间权限校验
+        if (picture.getSpaceId() != null){
+            pictureService.checkSpacePictureAuth(loginUser, picture);
         }
 
         ThrowUtils.throwIf(!reviewCondition && !authCondition, ErrorCode.NO_AUTH_ERROR);
@@ -378,7 +376,7 @@ public class PictureController {
      * @return 查询到的分页
      */
     @PostMapping("/list/page/vo")
-    public BaseResponse<Page<PictureVO>> listPictureVOByPage(@RequestBody PictureQueryRequest pictureQueryRequest) {
+    public BaseResponse<Page<PictureVO>> listPictureVOByPage(@RequestBody PictureQueryRequest pictureQueryRequest, HttpServletRequest request) {
         ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.PARAMS_ERROR);
 
         long currentPage = pictureQueryRequest.getCurrent();
@@ -388,8 +386,13 @@ public class PictureController {
         // 限制爬虫
         ThrowUtils.throwIf(pageSize > 20, ErrorCode.PARAMS_ERROR);
 
-        // 重要！给普通用户添加只查看审核通过的信息限制
-        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+        if (pictureQueryRequest.getSpaceId() == null){
+            // 重要！给普通用户添加只查看审核通过的信息限制
+            pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+        }else {
+            // 校验指定查询空间的权限
+            pictureService.checkSpaceAuth(userService.getLoginUser(request), pictureQueryRequest.getSpaceId());
+        }
 
         Page<PictureVO> pictureVOPage = pictureService.listPictureVOByPage(pictureQueryRequest);
 
@@ -408,16 +411,19 @@ public class PictureController {
     public BaseResponse<Boolean> editPicture(@RequestBody PictureEditRequest pictureEditRequest, HttpServletRequest request) {
         ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR);
 
-        // 权限校验
-        User operator = userService.getLoginUser(request);
-        boolean access = pictureService.hasHandleAuth(pictureEditRequest.getId(), operator.getId());
-        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
 
         // 转换参数
         Picture picture = new Picture();
         BeanUtils.copyProperties(pictureEditRequest, picture);
         // 转换tag
         picture.setTags(JSONUtil.toJsonStr(pictureEditRequest.getTags()));
+
+        // 权限校验
+        User operator = userService.getLoginUser(request);
+//        boolean access = pictureService.hasHandleAuth(pictureEditRequest.getId(), operator.getId());
+//        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
+        // 修改
+        pictureService.checkSpacePictureAuth(operator, picture);
 
         pictureService.updatePicture(picture, operator.getId());
 

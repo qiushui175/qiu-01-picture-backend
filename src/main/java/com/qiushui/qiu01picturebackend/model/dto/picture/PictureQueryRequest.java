@@ -100,5 +100,10 @@ public class PictureQueryRequest extends PageRequest implements Serializable {
      */
     private Long userId;
 
+    /**
+     * 所要查询的空间id
+     */
+    private Long spaceId;
+
     private static final long serialVersionUID = 1842796365125485311L;
 }
