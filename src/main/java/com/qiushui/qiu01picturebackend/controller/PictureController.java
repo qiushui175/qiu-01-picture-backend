@@ -205,7 +205,7 @@ public class PictureController {
             pictureService.checkSpacePictureAuth(loginUser, picture);
         } else {
             // 公共图库必须通过审核或者有管理员权限
-            ThrowUtils.throwIf(!reviewCondition && !authCondition, ErrorCode.NO_AUTH_ERROR);
+            ThrowUtils.throwIf(!reviewCondition && !authCondition, ErrorCode.NO_AUTH_ERROR, "请等待图片审核通过");
         }
 
         return ResultUtils.success(pictureService.getPictureVO(picture));
