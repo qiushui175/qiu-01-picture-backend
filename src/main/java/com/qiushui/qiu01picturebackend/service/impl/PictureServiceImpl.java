@@ -647,7 +647,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
         Space space = spaceService.getById(spaceId);
         ThrowUtils.throwIf(space == null, ErrorCode.PARAMS_ERROR, "空间不存在");
-        ThrowUtils.throwIf(space.getUserId() != loginUser.getId(), ErrorCode.NO_AUTH_ERROR);
+        ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR);
     }
 
     @Override
@@ -668,8 +668,8 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             if (oldPic.getSpaceId() != null) {
                 spaceService.lambdaUpdate()
                         .eq(Space::getId, oldPic.getSpaceId())
-                        .setSql("totalSize = totalSize + " + oldPic.getPicSize())
-                        .setSql("totalCount = totalCount + 1")
+                        .setSql("totalSize = totalSize - " + oldPic.getPicSize())
+                        .setSql("totalCount = totalCount - 1")
                         .update();
             }
             return true;

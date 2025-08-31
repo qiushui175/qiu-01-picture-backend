@@ -129,7 +129,7 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
         Page<SpaceVO> voPage = new Page<>(current, pageSize, page.getTotal());
         voPage.setRecords(getSpaceVOForList(page.getRecords()));
 
-        return null;
+        return voPage;
     }
 
     @Override

@@ -201,10 +201,12 @@ public class PictureController {
 
         // 空间权限校验
         if (picture.getSpaceId() != null){
+            // 自己的空间可以在未审核的情况下查看图片
             pictureService.checkSpacePictureAuth(loginUser, picture);
+        } else {
+            // 公共图库必须通过审核或者有管理员权限
+            ThrowUtils.throwIf(!reviewCondition && !authCondition, ErrorCode.NO_AUTH_ERROR);
         }
-
-        ThrowUtils.throwIf(!reviewCondition && !authCondition, ErrorCode.NO_AUTH_ERROR);
 
         return ResultUtils.success(pictureService.getPictureVO(picture));
     }
@@ -423,7 +425,7 @@ public class PictureController {
 //        boolean access = pictureService.hasHandleAuth(pictureEditRequest.getId(), operator.getId());
 //        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
         // 修改
-        pictureService.checkSpacePictureAuth(operator, picture);
+        pictureService.checkSpacePictureAuth(operator, pictureService.getById(picture.getId()));
 
         pictureService.updatePicture(picture, operator.getId());
 

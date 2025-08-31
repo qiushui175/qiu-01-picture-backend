@@ -11,6 +11,7 @@ import com.qiushui.qiu01picturebackend.model.dto.space.SpaceQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceUpdateRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.User;
+import com.qiushui.qiu01picturebackend.model.enums.SpaceLevelEnum;
 import com.qiushui.qiu01picturebackend.model.vo.SpaceVO;
 import com.qiushui.qiu01picturebackend.service.SpaceService;
 import com.qiushui.qiu01picturebackend.service.UserService;
@@ -22,6 +23,11 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+
+import com.qiushui.qiu01picturebackend.model.dto.space.SpaceLevel;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import static com.qiushui.qiu01picturebackend.utils.UserConstant.ADMIN_ROLE_STR;
 
@@ -215,5 +221,18 @@ public class SpaceController {
 
         long newId = spaceService.addSpace(spaceAddRequest, userService.getLoginUser(request).getId());
         return ResultUtils.success(newId);
+    }
+
+
+    @GetMapping("/list/level")
+    public BaseResponse<List<SpaceLevel>> listSpaceLevel() {
+        List<SpaceLevel> spaceLevelList = Arrays.stream(SpaceLevelEnum.values()) // 获取所有枚举
+                .map(spaceLevelEnum -> new SpaceLevel(
+                        spaceLevelEnum.getValue(),
+                        spaceLevelEnum.getText(),
+                        spaceLevelEnum.getMaxCount(),
+                        spaceLevelEnum.getMaxSize()))
+                .collect(Collectors.toList());
+        return ResultUtils.success(spaceLevelList);
     }
 }
