@@ -2,11 +2,14 @@ package com.qiushui.qiu01picturebackend.controller;
 
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
+import com.qiushui.qiu01picturebackend.api.imageSearch.ImageSearchApiFacade;
+import com.qiushui.qiu01picturebackend.api.imageSearch.model.ImageSearchResult;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
@@ -200,7 +203,7 @@ public class PictureController {
         }
 
         // 空间权限校验
-        if (picture.getSpaceId() != null){
+        if (picture.getSpaceId() != null) {
             // 自己的空间可以在未审核的情况下查看图片
             pictureService.checkSpacePictureAuth(loginUser, picture);
         } else {
@@ -388,10 +391,10 @@ public class PictureController {
         // 限制爬虫
         ThrowUtils.throwIf(pageSize > 20, ErrorCode.PARAMS_ERROR);
 
-        if (pictureQueryRequest.getSpaceId() == null){
+        if (pictureQueryRequest.getSpaceId() == null) {
             // 重要！给普通用户添加只查看审核通过的信息限制
             pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
-        }else {
+        } else {
             // 校验指定查询空间的权限
             pictureService.checkSpaceAuth(userService.getLoginUser(request), pictureQueryRequest.getSpaceId());
         }
@@ -482,5 +485,23 @@ public class PictureController {
         );
 
         return ResultUtils.success(successCount);
+    }
+
+
+    @PostMapping("/search/picture")
+    public BaseResponse<List<ImageSearchResult>> searchPictureByPicture(
+            @RequestBody SearchPictureByPictureRequest searchPictureByPictureRequest,
+            HttpServletRequest httpServletRequest) {
+        ThrowUtils.throwIf(ObjUtil.isEmpty(searchPictureByPictureRequest), ErrorCode.PARAMS_ERROR);
+
+        Long id = searchPictureByPictureRequest.getPictureId();
+        ThrowUtils.throwIf(ObjUtil.isNull(id) || id < 0, ErrorCode.PARAMS_ERROR);
+
+        Picture picture = pictureService.getById(id);
+        ThrowUtils.throwIf(ObjUtil.isNull(picture), ErrorCode.NOT_FOUND_ERROR);
+
+        String searchUrl = StrUtil.isBlank(picture.getThumbnailUrl()) ? picture.getUrl() : picture.getThumbnailUrl();
+        List<ImageSearchResult> imageSearchResults = ImageSearchApiFacade.searchImage(searchUrl);
+        return ResultUtils.success(imageSearchResults);
     }
 }
