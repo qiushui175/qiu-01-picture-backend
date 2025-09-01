@@ -9,6 +9,12 @@ server:
     session:
       cookie:
         max-age: 2592000
+
+logging:
+  level:
+    # 配置你的mapper接口所在的包路径，设置为DEBUG级别
+    com.qiushui.qiu01picturebackend.mapper: DEBUG
+
 spring:
   application:
     name: qiu-picture-backed

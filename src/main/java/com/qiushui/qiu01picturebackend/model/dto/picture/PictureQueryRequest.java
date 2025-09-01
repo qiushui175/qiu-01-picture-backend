@@ -1,5 +1,6 @@
 package com.qiushui.qiu01picturebackend.model.dto.picture;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.qiushui.qiu01picturebackend.common.PageRequest;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -104,6 +105,18 @@ public class PictureQueryRequest extends PageRequest implements Serializable {
      * 所要查询的空间id
      */
     private Long spaceId;
+
+    /**
+     * 范围查询起始时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private Date startTime;
+
+    /**
+     * 范围查询结束时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private Date endTime;
 
     private static final long serialVersionUID = 1842796365125485311L;
 }

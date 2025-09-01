@@ -235,6 +235,10 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         SortOrder sortOrder = pictureQueryRequest.getSortOrder();
         Long spaceId = pictureQueryRequest.getSpaceId();
 
+        // 新增区域查询功能
+        Date startTime = pictureQueryRequest.getStartTime();
+        Date endTime = pictureQueryRequest.getEndTime();
+
         // 拼接查询条件
         LambdaQueryWrapper<Picture> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         if (StrUtil.isNotBlank(searchText)) {
@@ -270,13 +274,18 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         lambdaQueryWrapper.eq(ObjUtil.isNotEmpty(reviewerId), Picture::getReviewerId, reviewerId);
         lambdaQueryWrapper.like(ObjUtil.isNotEmpty(reviewMessage), Picture::getReviewMessage, reviewMessage);
 
+        // 时间区间
+        lambdaQueryWrapper.ge(ObjUtil.isNotEmpty(startTime), Picture::getEditTime, startTime);
+        lambdaQueryWrapper.le(ObjUtil.isNotEmpty(endTime), Picture::getEditTime, endTime);
 
+        // 标签相关
         if (CollUtil.isNotEmpty(tags)) {
             for (String tag : tags) {
                 lambdaQueryWrapper.like(Picture::getTags, "\"" + tag + "\"");
             }
         }
 
+        // 排序相关
         if (ObjUtil.isNotNull(sortOrder) && StrUtil.isNotBlank(sortField)) {
             boolean isAsc = SortOrder.ASC.equals(sortOrder);
 
