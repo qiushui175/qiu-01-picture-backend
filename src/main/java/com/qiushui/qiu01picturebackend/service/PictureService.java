@@ -9,6 +9,8 @@ import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.vo.PictureVO;
 
+import java.util.List;
+
 /**
  * @author 秋水丶
  * @description 针对表【picture(图片)】的数据库操作Service
@@ -127,4 +129,13 @@ public interface PictureService extends IService<Picture> {
      * @param picId 图片id
      */
     void deletePicture(User loginUser, Long picId);
+
+    /**
+     * 查找色调相似的图片
+     * @param spaceId 空间id
+     * @param picColor 设定的色调
+     * @param loginUser 登录用户
+     * @return 相似的记录
+     */
+    List<PictureVO> searchPictureByColor(Long spaceId, String picColor, User loginUser);
 }

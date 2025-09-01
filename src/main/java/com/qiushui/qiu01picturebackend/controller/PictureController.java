@@ -487,7 +487,13 @@ public class PictureController {
         return ResultUtils.success(successCount);
     }
 
-
+    /**
+     * 以图搜图
+     *
+     * @param searchPictureByPictureRequest 搜图请求
+     * @param httpServletRequest            网络请求
+     * @return 搜到的图片
+     */
     @PostMapping("/search/picture")
     public BaseResponse<List<ImageSearchResult>> searchPictureByPicture(
             @RequestBody SearchPictureByPictureRequest searchPictureByPictureRequest,
@@ -503,5 +509,19 @@ public class PictureController {
         String searchUrl = StrUtil.isBlank(picture.getThumbnailUrl()) ? picture.getUrl() : picture.getThumbnailUrl();
         List<ImageSearchResult> imageSearchResults = ImageSearchApiFacade.searchImage(searchUrl);
         return ResultUtils.success(imageSearchResults);
+    }
+
+    @PostMapping("/search/color")
+    public BaseResponse<List<PictureVO>> searchPictureByColor(
+            @RequestBody SearchPictureByColorRequest searchPictureByColorRequest,
+            HttpServletRequest httpServletRequest) {
+        ThrowUtils.throwIf(ObjUtil.isEmpty(searchPictureByColorRequest), ErrorCode.PARAMS_ERROR);
+
+        Long spaceId = searchPictureByColorRequest.getSpaceId();
+        ThrowUtils.throwIf(ObjUtil.isNull(spaceId) || spaceId < 0, ErrorCode.PARAMS_ERROR);
+
+        List<PictureVO> pictureVOList = pictureService.searchPictureByColor(spaceId,
+                searchPictureByColorRequest.getPicColor(), userService.getLoginUser(httpServletRequest));
+        return ResultUtils.success(pictureVOList);
     }
 }

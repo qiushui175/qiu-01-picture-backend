@@ -31,6 +31,7 @@ import com.qiushui.qiu01picturebackend.model.vo.UserVO;
 import com.qiushui.qiu01picturebackend.service.PictureService;
 import com.qiushui.qiu01picturebackend.service.SpaceService;
 import com.qiushui.qiu01picturebackend.service.UserService;
+import com.qiushui.qiu01picturebackend.utils.ColorUtils;
 import com.qiushui.qiu01picturebackend.utils.ResultUtils;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -43,8 +44,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
+import java.awt.*;
 import java.io.IOException;
 import java.util.*;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static com.qiushui.qiu01picturebackend.utils.PictureConstant.*;
@@ -210,6 +213,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
         // 补充缩略图地址
         picture.setThumbnailUrl(uploadPictureResult.getThumbnailUrl());
+
+        // 补充颜色
+        picture.setPicColor(ColorUtils.expandHexColor(uploadPictureResult.getPicColor()));
 
         return picture;
     }
@@ -689,6 +695,62 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         this.clearCosPictureFile(oldPic);
 
         return;
+    }
+
+    @Override
+    public List<PictureVO> searchPictureByColor(Long spaceId, String picColor, User loginUser) {
+
+        // 1.参数校验
+        ThrowUtils.throwIf(spaceId == null || StrUtil.isBlank(picColor), ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.NO_AUTH_ERROR);
+
+        // 2.空间权限校验
+        Space space = spaceService.getById(spaceId);
+        ThrowUtils.throwIf(space == null || !space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR);
+
+        // 3.查询空间下的全部图片
+        List<Picture> pictureList = this.lambdaQuery()
+                .eq(Picture::getSpaceId, spaceId)
+                .isNotNull(Picture::getPicColor)
+                .list();
+
+        if (CollUtil.isEmpty(pictureList)) {
+            return new ArrayList<>();
+        }
+
+        // 4.计算相似度
+        // 无阈值版本
+//        Color targetColor = Color.decode(picColor);
+//        List<Picture> simPictureList = pictureList.stream().sorted(Comparator.comparingDouble(picture -> {
+//            String hexColor = picture.getPicColor();
+//
+//            if (StrUtil.isBlank(hexColor)) {
+//                return 1.0;
+//            }
+//            Color color = Color.decode(hexColor);
+//            return 1 - ColorUtils.calculateSimilarity(targetColor, color);
+//        })).limit(PICTURE_COLOR_SIMILARITY_COUNT).collect(Collectors.toList());
+
+        // 有阈值版本
+        Color targetColor = Color.decode(picColor);
+        List<Picture> simPictureList = pictureList.stream()
+                .map(picture -> {
+                    String hexColor = picture.getPicColor();
+                    if (StrUtil.isBlank(hexColor)) {
+                        return new AbstractMap.SimpleEntry<>(picture, 0.0);
+                    }
+                    Color color = Color.decode(hexColor);
+                    double similarity = ColorUtils.calculateSimilarity(targetColor, color);
+                    return new AbstractMap.SimpleEntry<>(picture, similarity);
+                })
+                .filter(entry -> entry.getValue() >= PICTURE_COLOR_SIMILARITY_THRESHOLD) // 过滤掉相似度低的
+                .sorted(Comparator.comparingDouble(entry -> 1 - entry.getValue())) // 按相似度降序
+                .limit(PICTURE_COLOR_SIMILARITY_COUNT)
+                .map(AbstractMap.SimpleEntry::getKey)
+                .collect(Collectors.toList());
+
+        // FIXME 这里直接使用转化方法会给每张图片添加当前用户，有一定的性能损失，可以通过手动转换解决
+        return getPictureVOForList(simPictureList);
     }
 
 

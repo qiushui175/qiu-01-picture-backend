@@ -160,6 +160,9 @@ public abstract class PictureUploadTemplate {
         // 添加原图url
         uploadPictureResult.setRawUrl(cosClientConfig.getHost() + "/" + picturePath);
 
+        // 添加图片主色调
+        uploadPictureResult.setPicColor(imageInfo.getAve());
+
         return uploadPictureResult;
     }
 
@@ -179,6 +182,10 @@ public abstract class PictureUploadTemplate {
         uploadPictureResult.setPicHeight(picHeight);
         uploadPictureResult.setPicScale(picScale);
         uploadPictureResult.setPicFormat(picFormat);
+
+        // 添加图片主色调
+        uploadPictureResult.setPicColor(imageInfo.getAve());
+
         return uploadPictureResult;
     }
 

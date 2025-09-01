@@ -116,6 +116,11 @@ public class PictureVO {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * 图片主色调
+     */
+    private String picColor;
+
 
     /**
      * 审核状态：0-待审核; 1-通过; 2-拒绝

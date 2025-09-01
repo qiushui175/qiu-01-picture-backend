@@ -93,4 +93,14 @@ public interface PictureConstant {
     long PICTURE_KEY_EXPIRE_IN_REDIS = 300L;
 
     long PICTURE_THUMBNAIL_MIN_LENGTH = 20L * 1024;
+
+    /**
+     * 颜色查找展示条目
+     */
+    int PICTURE_COLOR_SIMILARITY_COUNT = 12;
+
+    /**
+     * 相似性阈值，设置相似度阈值（0.7-0.9之间比较合适）
+     */
+    double PICTURE_COLOR_SIMILARITY_THRESHOLD = 0.6;
 }
