@@ -129,6 +129,7 @@ public class SpaceController {
         ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
 
         // 在这里进行权限校验
+        // 当前情况下管理员是有权限查看所有空间信息的
         boolean access = spaceService.hasHandleAuth(id, userService.getLoginUser(request).getId());
         ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
 
