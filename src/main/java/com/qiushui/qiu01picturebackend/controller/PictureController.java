@@ -524,4 +524,21 @@ public class PictureController {
                 searchPictureByColorRequest.getPicColor(), userService.getLoginUser(httpServletRequest));
         return ResultUtils.success(pictureVOList);
     }
+
+    /**
+     * 批量编辑照片
+     * @param pictureEditByBatchRequest
+     * @param httpServletRequest
+     * @return
+     */
+    @PostMapping("/edit/batch")
+    public BaseResponse<Boolean> editPictureByBatch(
+            @RequestBody PictureEditByBatchRequest pictureEditByBatchRequest,
+            HttpServletRequest httpServletRequest) {
+        ThrowUtils.throwIf(ObjUtil.isNull(pictureEditByBatchRequest), ErrorCode.PARAMS_ERROR);
+
+        pictureService.editPictureByBatch(pictureEditByBatchRequest, userService.getLoginUser(httpServletRequest));
+
+        return ResultUtils.success(true);
+    }
 }

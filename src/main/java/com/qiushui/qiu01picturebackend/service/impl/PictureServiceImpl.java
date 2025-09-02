@@ -18,6 +18,7 @@ import com.qiushui.qiu01picturebackend.manager.upload.FilePictureUpload;
 import com.qiushui.qiu01picturebackend.manager.upload.PictureUploadTemplate;
 import com.qiushui.qiu01picturebackend.manager.upload.UrlPictureUpload;
 import com.qiushui.qiu01picturebackend.mapper.PictureMapper;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureEditByBatchRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.UploadPictureResult;
@@ -751,6 +752,68 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
         // FIXME 这里直接使用转化方法会给每张图片添加当前用户，有一定的性能损失，可以通过手动转换解决
         return getPictureVOForList(simPictureList);
+    }
+
+    @Override
+    public void editPictureByBatch(PictureEditByBatchRequest pictureEditByBatchRequest, User loginUser) {
+        // 1.校验参数
+        List<Long> pictureIdList = pictureEditByBatchRequest.getPictureIdList();
+        Long spaceId = pictureEditByBatchRequest.getSpaceId();
+        String category = pictureEditByBatchRequest.getCategory();
+        List<String> tags = pictureEditByBatchRequest.getTags();
+        String nameRule = pictureEditByBatchRequest.getNameRule();
+        ThrowUtils.throwIf(CollUtil.isEmpty(pictureIdList), ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(spaceId == null, ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.PARAMS_ERROR);
+
+        // 2.校验权限
+        Space space = spaceService.getById(spaceId);
+        ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR, "空间未找到");
+        ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR);
+
+        // 3.查找指定图片（仅选择需要的字段进行选择和修改，提高效率）
+        List<Picture> pictureList = this.lambdaQuery()
+                .select(Picture::getId, Picture::getSpaceId)
+                .eq(Picture::getSpaceId, spaceId)
+                .in(Picture::getId, pictureIdList)
+                .list();
+
+        if(CollUtil.isEmpty(pictureList)){
+            return;
+        }
+
+        // 4.更新内容
+        pictureList.forEach(picture -> {
+            if (StrUtil.isNotBlank(category)){
+                picture.setCategory(category);
+            }
+
+            if(CollUtil.isNotEmpty(tags)){
+                picture.setTags(JSONUtil.toJsonStr(tags));
+            }
+        });
+
+        // 批量重命名
+        fillPictureWithNameRule(pictureList, nameRule);
+
+        // 5.批量更新数据库
+        boolean b = this.updateBatchById(pictureList);
+        ThrowUtils.throwIf(!b, ErrorCode.OPERATION_ERROR, "批量编辑失败");
+    }
+
+    private void fillPictureWithNameRule(List<Picture> pictureList, String nameRule){
+        if(StrUtil.isBlank(nameRule) || CollUtil.isEmpty(pictureList)) return;
+
+        long count = 1;
+        try {
+            for (Picture picture: pictureList){
+                String picName = nameRule.replaceAll("\\{序号}", String.valueOf(count++));
+                picture.setName(picName);
+            }
+        }catch (Exception e){
+            log.error("命名失败", e);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "名称解析错误");
+        }
     }
 
 

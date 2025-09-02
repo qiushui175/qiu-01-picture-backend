@@ -3,6 +3,7 @@ package com.qiushui.qiu01picturebackend.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureEditByBatchRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
@@ -138,4 +139,12 @@ public interface PictureService extends IService<Picture> {
      * @return 相似的记录
      */
     List<PictureVO> searchPictureByColor(Long spaceId, String picColor, User loginUser);
+
+    /**
+     * 批量修改图片信息
+     *
+     * @param pictureEditByBatchRequest 图片批量修改请求
+     * @param loginUser                 登录用户
+     */
+    void editPictureByBatch(PictureEditByBatchRequest pictureEditByBatchRequest, User loginUser);
 }
