@@ -57,7 +57,7 @@ public class UrlPictureUpload extends PictureUploadTemplate {
             // 校验类型
             String contentType = httpResponse.header("Content-Type");
             if (StrUtil.isNotBlank(contentType)) {
-                ThrowUtils.throwIf(!PICTURE_ALLOW_FORMAT_LIST_FOR_WEB.contains(contentType), ErrorCode.PARAMS_ERROR, "文件类型错误");
+                ThrowUtils.throwIf(!PICTURE_ALLOW_FORMAT_LIST_FOR_WEB.contains(contentType.toLowerCase()), ErrorCode.PARAMS_ERROR, "文件类型错误");
             }
             // 校验大小
             String contentLengthStr = httpResponse.header("Content-Length");

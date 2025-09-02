@@ -35,6 +35,7 @@ public class FilePictureUpload extends PictureUploadTemplate {
 
         // 2.校验文件后缀
         String fileSuffix = FileUtil.getSuffix(multipartFile.getOriginalFilename());
+        fileSuffix = fileSuffix.toLowerCase();
         ThrowUtils.throwIf(!PICTURE_ALLOW_FORMAT_LIST.contains(fileSuffix), ErrorCode.PARAMS_ERROR, "文件类型错误");
     }
 
