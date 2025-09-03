@@ -2,7 +2,9 @@ package com.qiushui.qiu01picturebackend.controller;
 
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceCategoryAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceUsageAnalyzeRequest;
+import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceCategoryAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceUsageAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.service.SpaceAnalyzeService;
 import com.qiushui.qiu01picturebackend.service.UserService;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 
 /**
  * @author qiu
@@ -37,6 +40,13 @@ public class SpaceAnalyzeController {
     @Resource
     private UserService userService;
 
+    /**
+     * 空间使用分析
+     *
+     * @param spaceUsageAnalyzeRequest
+     * @param request
+     * @return
+     */
     @PostMapping("/usage")
     public BaseResponse<SpaceUsageAnalyzeResponse> getSpaceUsageAnalyze(
             @RequestBody SpaceUsageAnalyzeRequest spaceUsageAnalyzeRequest,
@@ -49,5 +59,21 @@ public class SpaceAnalyzeController {
         return ResultUtils.success(usageAnalyze);
     }
 
+    /**
+     * 图片分类分析
+     * @param spaceCategoryAnalyzeRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/category")
+    public BaseResponse<List<SpaceCategoryAnalyzeResponse>> getSpaceCategoryAnalyze(
+            @RequestBody SpaceCategoryAnalyzeRequest spaceCategoryAnalyzeRequest,
+            HttpServletRequest request) {
 
+        ThrowUtils.throwIf(spaceCategoryAnalyzeRequest == null, ErrorCode.PARAMS_ERROR);
+        List<SpaceCategoryAnalyzeResponse> categoryAnalyze =
+                spaceAnalyzeService.getSpaceCategoryAnalyze(spaceCategoryAnalyzeRequest, userService.getLoginUser(request));
+
+        return ResultUtils.success(categoryAnalyze);
+    }
 }

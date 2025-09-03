@@ -6,10 +6,12 @@ import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.mapper.SpaceMapper;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceAnalyzeRequest;
+import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceCategoryAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceUsageAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.User;
+import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceCategoryAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceUsageAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.service.PictureService;
 import com.qiushui.qiu01picturebackend.service.SpaceAnalyzeService;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author qiu
@@ -130,5 +133,34 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
         }
 
         return result;
+    }
+
+    @Override
+    public List<SpaceCategoryAnalyzeResponse> getSpaceCategoryAnalyze(SpaceCategoryAnalyzeRequest spaceCategoryAnalyzeRequest, User loginUser) {
+        // 1. 参数校验
+        ThrowUtils.throwIf(spaceCategoryAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
+
+        // 2.权限校验
+        checkSpaceAnalyzeAuth(spaceCategoryAnalyzeRequest, loginUser);
+
+        // 3.构造查询条件
+        QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
+        fillAnalyzeQueryWrapper(spaceCategoryAnalyzeRequest, queryWrapper);
+
+        queryWrapper.select("category", "count(*) as count", "sum(picSize) as totalSize")
+                .groupBy("category");
+
+        // 4.查询
+        List<SpaceCategoryAnalyzeResponse> analyzeResponseList = pictureService.getBaseMapper().selectMaps(queryWrapper)
+                .stream().map(
+                        result -> {
+                            String category = (String) result.get("category");
+                            Long count = (Long) result.get("count");
+                            Long totalSize = (Long) result.get("totalSize");
+                            return new SpaceCategoryAnalyzeResponse(category, count, totalSize);
+                        }
+                ).collect(Collectors.toList());
+
+        return analyzeResponseList;
     }
 }
