@@ -8,6 +8,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
+import com.qiushui.qiu01picturebackend.api.aliyunai.model.ImageExpansionQueryResponse;
+import com.qiushui.qiu01picturebackend.api.aliyunai.model.ImageExpansionResponse;
 import com.qiushui.qiu01picturebackend.api.imageSearch.ImageSearchApiFacade;
 import com.qiushui.qiu01picturebackend.api.imageSearch.model.ImageSearchResult;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
@@ -527,6 +529,7 @@ public class PictureController {
 
     /**
      * 批量编辑照片
+     *
      * @param pictureEditByBatchRequest
      * @param httpServletRequest
      * @return
@@ -540,5 +543,40 @@ public class PictureController {
         pictureService.editPictureByBatch(pictureEditByBatchRequest, userService.getLoginUser(httpServletRequest));
 
         return ResultUtils.success(true);
+    }
+
+    /**
+     * 创建扩图任务
+     * @param pictureExpansionTaskRequest
+     * @param httpServletRequest
+     * @return
+     */
+    @PostMapping("/ai/out_painting/create_task")
+    public BaseResponse<ImageExpansionResponse> outPaintingCreateTask(
+            @RequestBody PictureExpansionTaskRequest pictureExpansionTaskRequest,
+            HttpServletRequest httpServletRequest) {
+        ThrowUtils.throwIf(ObjUtil.isNull(pictureExpansionTaskRequest), ErrorCode.PARAMS_ERROR);
+
+        ImageExpansionResponse pictureOutPaintingTask = pictureService.createPictureOutPaintingTask(
+                pictureExpansionTaskRequest, userService.getLoginUser(httpServletRequest));
+
+        return ResultUtils.success(pictureOutPaintingTask);
+    }
+
+    /**
+     * 获取扩图任务
+     * @param taskId 任务id
+     * @param httpServletRequest
+     * @return
+     */
+    @GetMapping("/ai/out_painting/get_task")
+    public BaseResponse<ImageExpansionQueryResponse> getOutPaintingTask(
+            String taskId,
+            HttpServletRequest httpServletRequest) {
+        ThrowUtils.throwIf(ObjUtil.isNull(taskId), ErrorCode.PARAMS_ERROR);
+
+        ImageExpansionQueryResponse pictureOutPaintingTask = pictureService.getPictureOutPaintingTask(taskId);
+
+        return ResultUtils.success(pictureOutPaintingTask);
     }
 }

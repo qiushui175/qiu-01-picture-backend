@@ -9,6 +9,10 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.qiushui.qiu01picturebackend.api.aliyunai.AliYunApi;
+import com.qiushui.qiu01picturebackend.api.aliyunai.model.CreateImageExpansionRequest;
+import com.qiushui.qiu01picturebackend.api.aliyunai.model.ImageExpansionQueryResponse;
+import com.qiushui.qiu01picturebackend.api.aliyunai.model.ImageExpansionResponse;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
@@ -18,10 +22,7 @@ import com.qiushui.qiu01picturebackend.manager.upload.FilePictureUpload;
 import com.qiushui.qiu01picturebackend.manager.upload.PictureUploadTemplate;
 import com.qiushui.qiu01picturebackend.manager.upload.UrlPictureUpload;
 import com.qiushui.qiu01picturebackend.mapper.PictureMapper;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureEditByBatchRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
-import com.qiushui.qiu01picturebackend.model.dto.picture.UploadPictureResult;
+import com.qiushui.qiu01picturebackend.model.dto.picture.*;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.User;
@@ -80,6 +81,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
     @Resource
     private TransactionTemplate transactionTemplate;
+
+    @Resource
+    private AliYunApi aliYunApi;
 
     @Override
     public PictureVO uploadPicture(Object pictureSource, Long pictureId, Long userId, String setPictureName, Long spaceId) {
@@ -799,6 +803,37 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 5.批量更新数据库
         boolean b = this.updateBatchById(pictureList);
         ThrowUtils.throwIf(!b, ErrorCode.OPERATION_ERROR, "批量编辑失败");
+    }
+
+    @Override
+    public ImageExpansionResponse createPictureOutPaintingTask(PictureExpansionTaskRequest pictureExpansionTaskRequest, User loginUser) {
+        // 1. 参数校验
+        ThrowUtils.throwIf(pictureExpansionTaskRequest == null, ErrorCode.PARAMS_ERROR);
+        Long pictureId = pictureExpansionTaskRequest.getPictureId();
+        ThrowUtils.throwIf(pictureId == null || pictureId < 0, ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(loginUser == null || loginUser.getId() < 0, ErrorCode.PARAMS_ERROR);
+        // 2. 权限校验
+        hasHandleAuth(pictureId, loginUser.getId());
+        // 3. 构造请求
+        Picture picture = this.getById(pictureId);
+        String baseUrl = picture.getRawUrl() == null ? picture.getUrl() : picture.getRawUrl();
+        CreateImageExpansionRequest createImageExpansionRequest = new CreateImageExpansionRequest();
+        CreateImageExpansionRequest.Input input = new CreateImageExpansionRequest.Input();
+//        input.setPrompt(pictureExpansionTaskRequest.getPrompt());
+//        input.setFunction("expand");
+        input.setImageUrl(baseUrl);
+        createImageExpansionRequest.setInput(input);
+        createImageExpansionRequest.setParameters(pictureExpansionTaskRequest.getParameters());
+
+        ImageExpansionResponse imageExpansionTask = aliYunApi.createImageExpansionTask(createImageExpansionRequest);
+
+        // 4. 返回结果
+        return imageExpansionTask;
+    }
+
+    @Override
+    public ImageExpansionQueryResponse getPictureOutPaintingTask(String taskId) {
+        return aliYunApi.getImageExpansionTaskResult(taskId);
     }
 
     private void fillPictureWithNameRule(List<Picture> pictureList, String nameRule){

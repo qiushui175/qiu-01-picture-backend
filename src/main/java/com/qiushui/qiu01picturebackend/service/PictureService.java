@@ -3,7 +3,11 @@ package com.qiushui.qiu01picturebackend.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.qiushui.qiu01picturebackend.api.aliyunai.model.CreateImageExpansionRequest;
+import com.qiushui.qiu01picturebackend.api.aliyunai.model.ImageExpansionQueryResponse;
+import com.qiushui.qiu01picturebackend.api.aliyunai.model.ImageExpansionResponse;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureEditByBatchRequest;
+import com.qiushui.qiu01picturebackend.model.dto.picture.PictureExpansionTaskRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureQueryRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.PictureReviewRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
@@ -62,7 +66,7 @@ public interface PictureService extends IService<Picture> {
 
 
     /**
-     * 校验当前用户是否有操作图片的权限
+     * 校验当前用户是否有操作图片的权限，只有图片拥有者和管理员拥有操作权限
      *
      * @param pictureId 图片id
      * @param userId    用户id
@@ -100,41 +104,47 @@ public interface PictureService extends IService<Picture> {
 
     /**
      * 清除在cos中的文件
+     *
      * @param oldPicture 图片文件
      */
     void clearCosPictureFile(Picture oldPicture);
 
     /**
      * 清除在cos中的文件
+     *
      * @param pictureId 图片id
      */
     void clearCosPictureFile(Long pictureId);
 
     /**
      * 检查用户对空间图片的操作权限
+     *
      * @param loginUser 登录用户
-     * @param picture 空间图片
+     * @param picture   空间图片
      */
     void checkSpacePictureAuth(User loginUser, Picture picture);
 
     /**
      * 检查用户对于空间的权限
+     *
      * @param loginUser 登录用户
-     * @param spaceId 空间id
+     * @param spaceId   空间id
      */
     void checkSpaceAuth(User loginUser, Long spaceId);
 
     /**
      * 删除图片
+     *
      * @param loginUser 当前用户
-     * @param picId 图片id
+     * @param picId     图片id
      */
     void deletePicture(User loginUser, Long picId);
 
     /**
      * 查找色调相似的图片
-     * @param spaceId 空间id
-     * @param picColor 设定的色调
+     *
+     * @param spaceId   空间id
+     * @param picColor  设定的色调
      * @param loginUser 登录用户
      * @return 相似的记录
      */
@@ -147,4 +157,20 @@ public interface PictureService extends IService<Picture> {
      * @param loginUser                 登录用户
      */
     void editPictureByBatch(PictureEditByBatchRequest pictureEditByBatchRequest, User loginUser);
+
+    /**
+     * 扩图功能
+     *
+     * @param pictureExpansionTaskRequest 扩图请求
+     * @param loginUser                   登录用户
+     * @return 任务记录信息
+     */
+    ImageExpansionResponse createPictureOutPaintingTask(PictureExpansionTaskRequest pictureExpansionTaskRequest, User loginUser);
+
+    /**
+     * 获取任务状态
+     * @param taskId 任务id
+     * @return 任务信息
+     */
+    ImageExpansionQueryResponse getPictureOutPaintingTask(String taskId);
 }
