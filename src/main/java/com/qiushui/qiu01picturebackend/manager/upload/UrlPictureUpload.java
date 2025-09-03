@@ -51,6 +51,7 @@ public class UrlPictureUpload extends PictureUploadTemplate {
             httpResponse = HttpUtil.createRequest(Method.HEAD, fileUrl).execute();
             if (httpResponse.getStatus() != HttpStatus.HTTP_OK) {
                 // 如果不支持这种校验的话则不再进行下去
+                // fixme 注意，简单跳过可能导致上传的文件大小异常和格式异常，有风险
                 return;
             }
             // 如果支持的话
