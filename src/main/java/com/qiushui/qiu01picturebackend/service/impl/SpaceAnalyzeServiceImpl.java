@@ -1,5 +1,7 @@
 package com.qiushui.qiu01picturebackend.service.impl;
 
+import cn.hutool.core.util.ObjUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
@@ -7,11 +9,13 @@ import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.mapper.SpaceMapper;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceCategoryAnalyzeRequest;
+import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceTagAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceUsageAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceCategoryAnalyzeResponse;
+import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceTagAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceUsageAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.service.PictureService;
 import com.qiushui.qiu01picturebackend.service.SpaceAnalyzeService;
@@ -22,6 +26,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -162,5 +167,35 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
                 ).collect(Collectors.toList());
 
         return analyzeResponseList;
+    }
+
+    @Override
+    public List<SpaceTagAnalyzeResponse> getSpaceTagAnalyze(SpaceTagAnalyzeRequest spaceTagAnalyzeRequest, User loginUser) {
+
+        // 1. 参数校验
+        ThrowUtils.throwIf(spaceTagAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
+
+        // 2.权限校验
+        checkSpaceAnalyzeAuth(spaceTagAnalyzeRequest, loginUser);
+
+        // 3.构造查询条件
+        QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
+        fillAnalyzeQueryWrapper(spaceTagAnalyzeRequest, queryWrapper);
+
+        queryWrapper.select("tags");
+        List<String> tagJsonList = pictureService.getBaseMapper().selectObjs(queryWrapper)
+                .stream()
+                .filter(ObjUtil::isNotNull)
+                .map(Object::toString)
+                .collect(Collectors.toList());
+
+        Map<String, Long> collect = tagJsonList.stream()
+                .flatMap(jsonStr -> JSONUtil.toList(jsonStr, String.class).stream())
+                .collect(Collectors.groupingBy(tag -> tag, Collectors.counting()));
+
+        return collect.entrySet().stream()
+                .sorted((e1, e2) -> Long.compare(e1.getValue(), e2.getValue())) // 升序
+                .map(entry -> new SpaceTagAnalyzeResponse(entry.getKey(), entry.getValue()))
+                .collect(Collectors.toList());
     }
 }

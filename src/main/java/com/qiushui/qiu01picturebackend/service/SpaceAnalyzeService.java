@@ -2,12 +2,13 @@ package com.qiushui.qiu01picturebackend.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceCategoryAnalyzeRequest;
+import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceTagAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceUsageAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceCategoryAnalyzeResponse;
+import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceTagAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceUsageAnalyzeResponse;
-import org.springframework.stereotype.Service;
 
 import java.util.List;
 
@@ -31,11 +32,20 @@ public interface SpaceAnalyzeService extends IService<Space> {
     SpaceUsageAnalyzeResponse getSpaceUsageAnalyze(SpaceUsageAnalyzeRequest spaceUsageAnalyzeRequest, User loginUser);
 
     /**
-     * 查询每个分类的结果
+     * 查询每个分类的分析结果
      *
      * @param spaceCategoryAnalyzeRequest 分类分析请求
      * @param loginUser                   登录用户
      * @return 分类分析结果
      */
     List<SpaceCategoryAnalyzeResponse> getSpaceCategoryAnalyze(SpaceCategoryAnalyzeRequest spaceCategoryAnalyzeRequest, User loginUser);
+
+    /**
+     * 查询每个标签的分析结果
+     *
+     * @param spaceTagAnalyzeRequest 标签分析请求
+     * @param loginUser              登录用户
+     * @return 标签分析结果
+     */
+    List<SpaceTagAnalyzeResponse> getSpaceTagAnalyze(SpaceTagAnalyzeRequest spaceTagAnalyzeRequest, User loginUser);
 }
