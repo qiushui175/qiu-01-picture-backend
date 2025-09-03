@@ -3,9 +3,11 @@ package com.qiushui.qiu01picturebackend.controller;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceCategoryAnalyzeRequest;
+import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceSizeAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceTagAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceUsageAnalyzeRequest;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceCategoryAnalyzeResponse;
+import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceSizeAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceTagAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceUsageAnalyzeResponse;
 import com.qiushui.qiu01picturebackend.service.SpaceAnalyzeService;
@@ -96,5 +98,23 @@ public class SpaceAnalyzeController {
                 spaceAnalyzeService.getSpaceTagAnalyze(spaceTagAnalyzeRequest, userService.getLoginUser(request));
 
         return ResultUtils.success(tagAnalyze);
+    }
+
+    /**
+     * 图片大小分析
+     * @param spaceSizeAnalyzeRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/size")
+    public BaseResponse<List<SpaceSizeAnalyzeResponse>> getSpaceTagAnalyze(
+            @RequestBody SpaceSizeAnalyzeRequest spaceSizeAnalyzeRequest,
+            HttpServletRequest request) {
+
+        ThrowUtils.throwIf(spaceSizeAnalyzeRequest == null, ErrorCode.PARAMS_ERROR);
+        List<SpaceSizeAnalyzeResponse> sizeAnalyze =
+                spaceAnalyzeService.getSpaceSizeAnalyze(spaceSizeAnalyzeRequest, userService.getLoginUser(request));
+
+        return ResultUtils.success(sizeAnalyze);
     }
 }
