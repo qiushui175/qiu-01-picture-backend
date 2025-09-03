@@ -150,21 +150,24 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
 
     @Override
     public boolean hasHandleAuth(Long spaceId, Long userId) {
-        if (ObjUtil.hasNull(spaceId, userId)) return false;
+        return hasHandleAuth(spaceId, userService.getById(userId));
+    }
+
+    @Override
+    public boolean hasHandleAuth(Long spaceId, User loginUser) {
+        if (ObjUtil.hasNull(spaceId, loginUser)) return false;
 
         Space space = this.getById(spaceId);
         ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR, "未找到空间");
-        if (ObjUtil.equals(userId, space.getUserId())) {
+        if (ObjUtil.equals(loginUser.getId(), space.getUserId())) {
             // 表明是所属用户
             return true;
         }
-        User user = userService.getById(userId);
-        ThrowUtils.throwIf(user == null, ErrorCode.NO_AUTH_ERROR);
-        if (UserRoleEnum.ADMIN.equals(UserRoleEnum.getEnumByValue(user.getUserRole()))) {
+
+        if (userService.isAdmin(loginUser)) {
             // 表明是管理员
             return true;
         }
-
         return false;
     }
 

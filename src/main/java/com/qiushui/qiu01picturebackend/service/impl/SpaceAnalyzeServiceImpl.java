@@ -1,0 +1,134 @@
+package com.qiushui.qiu01picturebackend.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.qiushui.qiu01picturebackend.exception.BusinessException;
+import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.mapper.SpaceMapper;
+import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceAnalyzeRequest;
+import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceUsageAnalyzeRequest;
+import com.qiushui.qiu01picturebackend.model.entity.Picture;
+import com.qiushui.qiu01picturebackend.model.entity.Space;
+import com.qiushui.qiu01picturebackend.model.entity.User;
+import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceUsageAnalyzeResponse;
+import com.qiushui.qiu01picturebackend.service.PictureService;
+import com.qiushui.qiu01picturebackend.service.SpaceAnalyzeService;
+import com.qiushui.qiu01picturebackend.service.SpaceService;
+import com.qiushui.qiu01picturebackend.service.UserService;
+import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.List;
+
+/**
+ * @author qiu
+ * @version 1.0
+ * @className SpaceAnalyzeServiceImpl
+ * @packageName com.qiushui.qiu01picturebackend.service.impl
+ * @Description
+ * @date 2025/9/3 15:59
+ * @since 1.0
+ */
+
+@Service
+public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> implements SpaceAnalyzeService {
+    @Resource
+    private UserService userService;
+
+    @Resource
+    private SpaceService spaceService;
+
+    @Resource
+    private PictureService pictureService;
+
+    /**
+     * 校验空间权限
+     *
+     * @param spaceAnalyzeRequest 请求
+     * @param loginUser           登录用户
+     */
+    private void checkSpaceAnalyzeAuth(SpaceAnalyzeRequest spaceAnalyzeRequest, User loginUser) {
+        ThrowUtils.throwIf(spaceAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
+
+        Long spaceId = spaceAnalyzeRequest.getSpaceId();
+        boolean queryPublic = spaceAnalyzeRequest.isQueryPublic();
+        boolean queryAll = spaceAnalyzeRequest.isQueryAll();
+        boolean isAdmin = userService.isAdmin(loginUser);
+        if (queryAll || queryPublic) {
+            // 全空间分析要管理员权限
+            ThrowUtils.throwIf(!isAdmin, ErrorCode.NO_AUTH_ERROR);
+        } else {
+            // 独立空间分析要空间权限或者管理员权限
+            ThrowUtils.throwIf(spaceService.hasHandleAuth(spaceId, loginUser), ErrorCode.NO_AUTH_ERROR);
+        }
+    }
+
+    private void fillAnalyzeQueryWrapper(SpaceAnalyzeRequest spaceAnalyzeRequest, QueryWrapper<Picture> queryWrapper) {
+        // 全空间分析
+        boolean queryAll = spaceAnalyzeRequest.isQueryAll();
+        if (queryAll) {
+            return;
+        }
+
+        // 分析公共空间
+        boolean queryPublic = spaceAnalyzeRequest.isQueryPublic();
+        if (queryPublic) {
+            queryWrapper.isNull("spaceId");
+            return;
+        }
+
+        // 分析特定空间
+        Long spaceId = spaceAnalyzeRequest.getSpaceId();
+        if (spaceId != null) {
+            queryWrapper.eq("spaceId", spaceId);
+            return;
+        }
+        throw new BusinessException(ErrorCode.PARAMS_ERROR, "未指定空间");
+    }
+
+    @Override
+    public SpaceUsageAnalyzeResponse getSpaceUsageAnalyze(SpaceUsageAnalyzeRequest spaceUsageAnalyzeRequest, User loginUser) {
+
+        // 1. 参数校验
+        ThrowUtils.throwIf(spaceUsageAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
+
+        // 2.权限校验
+        checkSpaceAnalyzeAuth(spaceUsageAnalyzeRequest, loginUser);
+
+        Long spaceId = spaceUsageAnalyzeRequest.getSpaceId();
+        boolean queryPublic = spaceUsageAnalyzeRequest.isQueryPublic();
+        boolean queryAll = spaceUsageAnalyzeRequest.isQueryAll();
+
+        SpaceUsageAnalyzeResponse result = new SpaceUsageAnalyzeResponse();
+
+        // 如果是全部空间或者公共图库，则要查询picture表
+        if (queryPublic || queryAll) {
+            QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
+            queryWrapper.select("picSize");
+            // 补充查询条件
+            fillAnalyzeQueryWrapper(spaceUsageAnalyzeRequest, queryWrapper);
+            // 获取结果值而不是获取结果对象,优化资源使用
+            List<Object> objects = pictureService.getBaseMapper().selectObjs(queryWrapper);
+            long userCount = objects.size();
+            long usedSize = objects.stream().mapToLong(e -> (Long) e).sum();
+
+            // 封装结果
+            result.setUsedSize(usedSize);
+            result.setUsedCount(userCount);
+        } else {
+            // 特定空间
+            Space space = spaceService.getById(spaceId);
+
+            result.setUsedSize(space.getTotalSize());
+            result.setMaxSize(space.getMaxSize());
+            result.setUsedCount(space.getTotalCount());
+            result.setMaxCount(space.getMaxCount());
+
+            result.setSizeUsageRatio(space.getTotalSize() * 1.0 / space.getMaxSize());
+            result.setCountUsageRatio(space.getTotalCount() * 1.0 / space.getMaxCount());
+        }
+
+        return result;
+    }
+}

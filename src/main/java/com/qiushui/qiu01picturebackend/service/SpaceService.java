@@ -8,6 +8,7 @@ import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.vo.SpaceVO;
 
 /**
@@ -64,6 +65,15 @@ public interface SpaceService extends IService<Space> {
      * @return 是否有权限操作
      */
     boolean hasHandleAuth(Long spaceId, Long userId);
+
+    /**
+     * 权限校验
+     *
+     * @param spaceId   空间id
+     * @param loginUser 用户id
+     * @return 是否有权限操作
+     */
+    boolean hasHandleAuth(Long spaceId, User loginUser);
 
     /**
      * 更新空间信息
