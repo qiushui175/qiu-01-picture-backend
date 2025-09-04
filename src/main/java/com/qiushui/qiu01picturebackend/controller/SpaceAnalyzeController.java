@@ -2,14 +2,9 @@ package com.qiushui.qiu01picturebackend.controller;
 
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
-import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceCategoryAnalyzeRequest;
-import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceSizeAnalyzeRequest;
-import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceTagAnalyzeRequest;
-import com.qiushui.qiu01picturebackend.model.dto.space.analyze.SpaceUsageAnalyzeRequest;
-import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceCategoryAnalyzeResponse;
-import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceSizeAnalyzeResponse;
-import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceTagAnalyzeResponse;
-import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceUsageAnalyzeResponse;
+import com.qiushui.qiu01picturebackend.model.dto.space.analyze.*;
+import com.qiushui.qiu01picturebackend.model.entity.Space;
+import com.qiushui.qiu01picturebackend.model.vo.space.analyze.*;
 import com.qiushui.qiu01picturebackend.service.SpaceAnalyzeService;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ResultUtils;
@@ -65,6 +60,7 @@ public class SpaceAnalyzeController {
 
     /**
      * 图片分类分析
+     *
      * @param spaceCategoryAnalyzeRequest
      * @param request
      * @return
@@ -84,6 +80,7 @@ public class SpaceAnalyzeController {
 
     /**
      * 标签分析
+     *
      * @param spaceTagAnalyzeRequest
      * @param request
      * @return
@@ -102,6 +99,7 @@ public class SpaceAnalyzeController {
 
     /**
      * 图片大小分析
+     *
      * @param spaceSizeAnalyzeRequest
      * @param request
      * @return
@@ -116,5 +114,36 @@ public class SpaceAnalyzeController {
                 spaceAnalyzeService.getSpaceSizeAnalyze(spaceSizeAnalyzeRequest, userService.getLoginUser(request));
 
         return ResultUtils.success(sizeAnalyze);
+    }
+
+    /**
+     * 用户上传行为分析
+     *
+     * @param spaceUserAnalyzeRequest
+     * @param request
+     * @return
+     */
+    @PostMapping("/user")
+    public BaseResponse<List<SpaceUserAnalyzeResponse>> getSpaceTagAnalyze(
+            @RequestBody SpaceUserAnalyzeRequest spaceUserAnalyzeRequest,
+            HttpServletRequest request) {
+
+        ThrowUtils.throwIf(spaceUserAnalyzeRequest == null, ErrorCode.PARAMS_ERROR);
+        List<SpaceUserAnalyzeResponse> userAnalyze =
+                spaceAnalyzeService.getSpaceUserAnalyze(spaceUserAnalyzeRequest, userService.getLoginUser(request));
+
+        return ResultUtils.success(userAnalyze);
+    }
+
+    @PostMapping("/rank")
+    public BaseResponse<List<Space>> getSpaceTagAnalyze(
+            @RequestBody SpaceRankAnalyzeRequest spaceRankAnalyzeRequest,
+            HttpServletRequest request) {
+
+        ThrowUtils.throwIf(spaceRankAnalyzeRequest == null, ErrorCode.PARAMS_ERROR);
+        List<Space> spaceRankAnalyze =
+                spaceAnalyzeService.getSpaceRankAnalyze(spaceRankAnalyzeRequest, userService.getLoginUser(request));
+
+        return ResultUtils.success(spaceRankAnalyze);
     }
 }

@@ -11,10 +11,7 @@ import com.qiushui.qiu01picturebackend.model.dto.space.analyze.*;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.User;
-import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceCategoryAnalyzeResponse;
-import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceSizeAnalyzeResponse;
-import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceTagAnalyzeResponse;
-import com.qiushui.qiu01picturebackend.model.vo.space.analyze.SpaceUsageAnalyzeResponse;
+import com.qiushui.qiu01picturebackend.model.vo.space.analyze.*;
 import com.qiushui.qiu01picturebackend.service.PictureService;
 import com.qiushui.qiu01picturebackend.service.SpaceAnalyzeService;
 import com.qiushui.qiu01picturebackend.service.SpaceService;
@@ -141,15 +138,8 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
 
     @Override
     public List<SpaceCategoryAnalyzeResponse> getSpaceCategoryAnalyze(SpaceCategoryAnalyzeRequest spaceCategoryAnalyzeRequest, User loginUser) {
-        // 1. 参数校验
-        ThrowUtils.throwIf(spaceCategoryAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
-
-        // 2.权限校验
-        checkSpaceAnalyzeAuth(spaceCategoryAnalyzeRequest, loginUser);
-
-        // 3.构造查询条件
-        QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
-        fillAnalyzeQueryWrapper(spaceCategoryAnalyzeRequest, queryWrapper);
+        // 前置检查和条件获取
+        QueryWrapper<Picture> queryWrapper = preCheckAndGetQueryWrapper(spaceCategoryAnalyzeRequest, loginUser);
 
         queryWrapper.select("category", "count(*) as count", "sum(picSize) as totalSize")
                 .groupBy("category");
@@ -171,15 +161,8 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
     @Override
     public List<SpaceTagAnalyzeResponse> getSpaceTagAnalyze(SpaceTagAnalyzeRequest spaceTagAnalyzeRequest, User loginUser) {
 
-        // 1. 参数校验
-        ThrowUtils.throwIf(spaceTagAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
-
-        // 2.权限校验
-        checkSpaceAnalyzeAuth(spaceTagAnalyzeRequest, loginUser);
-
-        // 3.构造查询条件
-        QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
-        fillAnalyzeQueryWrapper(spaceTagAnalyzeRequest, queryWrapper);
+        // 前置检查和条件获取
+        QueryWrapper<Picture> queryWrapper = preCheckAndGetQueryWrapper(spaceTagAnalyzeRequest, loginUser);
 
         queryWrapper.select("tags");
         List<String> tagJsonList = pictureService.getBaseMapper().selectObjs(queryWrapper)
@@ -200,15 +183,8 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
 
     @Override
     public List<SpaceSizeAnalyzeResponse> getSpaceSizeAnalyze(SpaceSizeAnalyzeRequest spaceSizeAnalyzeRequest, User loginUser) {
-        // 1. 参数校验
-        ThrowUtils.throwIf(spaceSizeAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
-
-        // 2.权限校验
-        checkSpaceAnalyzeAuth(spaceSizeAnalyzeRequest, loginUser);
-
-        // 3.构造查询条件
-        QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
-        fillAnalyzeQueryWrapper(spaceSizeAnalyzeRequest, queryWrapper);
+        // 前置检查和条件获取
+        QueryWrapper<Picture> queryWrapper = preCheckAndGetQueryWrapper(spaceSizeAnalyzeRequest, loginUser);
 
         queryWrapper.select("picSize");
         List<Long> picSizeList = pictureService.getBaseMapper().selectObjs(queryWrapper)
@@ -219,6 +195,80 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
         Map<String, Long> resultMap = splitSizeRange(picSizeList);
 
         return resultMap.entrySet().stream().map(e -> new SpaceSizeAnalyzeResponse(e.getKey(), e.getValue())).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<SpaceUserAnalyzeResponse> getSpaceUserAnalyze(SpaceUserAnalyzeRequest spaceUserAnalyzeRequest, User loginUser) {
+
+        // 前置检查和条件获取
+        QueryWrapper<Picture> queryWrapper = preCheckAndGetQueryWrapper(spaceUserAnalyzeRequest, loginUser);
+
+        // 是否对特定用户分析
+        Long analyzeUserId = spaceUserAnalyzeRequest.getUserId();
+        queryWrapper.eq(ObjUtil.isNotNull(analyzeUserId), "userId", analyzeUserId);
+        // 分析时段
+        String timeDimension = spaceUserAnalyzeRequest.getTimeDimension();
+        switch (timeDimension) {
+            case "day":
+                queryWrapper.select("DATE_FORMAT(createTime, '%Y-%m-%d') as period", "count(*) as count");
+                break;
+            case "week":
+                queryWrapper.select("YEARWEEK(createTime) as period", "count(*) as count");
+                break;
+            case "month":
+                queryWrapper.select("DATE_FORMAT(createTime, '%Y-%m') as period", "count(*) as count");
+                break;
+            default:
+                throw new BusinessException(ErrorCode.PARAMS_ERROR, "不支持的时间维度");
+        }
+        // 分组排序
+        queryWrapper.groupBy("period").orderByAsc("period");
+
+        List<Map<String, Object>> queryResults = pictureService.getBaseMapper().selectMaps(queryWrapper);
+
+        return queryResults
+                .stream()
+                .map(oneRecord -> new SpaceUserAnalyzeResponse((String) oneRecord.get("period"), (Long) oneRecord.get("count")))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Space> getSpaceRankAnalyze(SpaceRankAnalyzeRequest spaceRankAnalyzeRequest, User loginUser) {
+        // 1. 参数校验
+        ThrowUtils.throwIf(spaceRankAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
+
+        // 2.权限校验
+        ThrowUtils.throwIf(!userService.isAdmin(loginUser), ErrorCode.NO_AUTH_ERROR);
+
+        // 查询
+        QueryWrapper<Space> queryWrapper = new QueryWrapper<>();
+        queryWrapper.select("id", "spaceName", "userId", "totalSize")
+                .orderByDesc("totalSize")
+                .last("limit" + spaceRankAnalyzeRequest.getTopN());
+
+        // 查询并封装
+        return spaceService.list(queryWrapper);
+    }
+
+    /**
+     * 前置校验和获取补全后的QueryWrapper
+     *
+     * @param spaceAnalyzeRequest 分析请求
+     * @param loginUser           登录用户
+     * @return 补全信息的QueryWrapper
+     */
+    private QueryWrapper<Picture> preCheckAndGetQueryWrapper(SpaceAnalyzeRequest spaceAnalyzeRequest, User loginUser) {
+        // 1. 参数校验
+        ThrowUtils.throwIf(spaceAnalyzeRequest == null || loginUser == null, ErrorCode.PARAMS_ERROR);
+
+        // 2.权限校验
+        checkSpaceAnalyzeAuth(spaceAnalyzeRequest, loginUser);
+
+        // 3.构造查询条件
+        QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
+        fillAnalyzeQueryWrapper(spaceAnalyzeRequest, queryWrapper);
+
+        return queryWrapper;
     }
 
     private Map<String, Long> splitSizeRange(List<Long> picSizeList) {
