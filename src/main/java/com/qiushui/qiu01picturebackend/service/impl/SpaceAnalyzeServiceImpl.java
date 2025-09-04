@@ -149,8 +149,8 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
                 .stream().map(
                         result -> {
                             String category = (String) result.get("category");
-                            Long count = (Long) result.get("count");
-                            Long totalSize = (Long) result.get("totalSize");
+                            Long count = ((Number) result.get("count")).longValue();
+                            Long totalSize = ((Number) result.get("totalSize")).longValue();
                             return new SpaceCategoryAnalyzeResponse(category, count, totalSize);
                         }
                 ).collect(Collectors.toList());
@@ -206,6 +206,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
         // 是否对特定用户分析
         Long analyzeUserId = spaceUserAnalyzeRequest.getUserId();
         queryWrapper.eq(ObjUtil.isNotNull(analyzeUserId), "userId", analyzeUserId);
+
         // 分析时段
         String timeDimension = spaceUserAnalyzeRequest.getTimeDimension();
         switch (timeDimension) {
@@ -213,7 +214,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
                 queryWrapper.select("DATE_FORMAT(createTime, '%Y-%m-%d') as period", "count(*) as count");
                 break;
             case "week":
-                queryWrapper.select("YEARWEEK(createTime) as period", "count(*) as count");
+                queryWrapper.select("DATE_FORMAT(createTime, '%Y-%u') as period", "count(*) as count");
                 break;
             case "month":
                 queryWrapper.select("DATE_FORMAT(createTime, '%Y-%m') as period", "count(*) as count");
@@ -228,7 +229,10 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
 
         return queryResults
                 .stream()
-                .map(oneRecord -> new SpaceUserAnalyzeResponse((String) oneRecord.get("period"), (Long) oneRecord.get("count")))
+                .map(oneRecord ->
+                        new SpaceUserAnalyzeResponse(
+                                (String) oneRecord.get("period"), ((Number) oneRecord.get("count")).longValue()
+                        ))
                 .collect(Collectors.toList());
     }
 
@@ -244,7 +248,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
         QueryWrapper<Space> queryWrapper = new QueryWrapper<>();
         queryWrapper.select("id", "spaceName", "userId", "totalSize")
                 .orderByDesc("totalSize")
-                .last("limit" + spaceRankAnalyzeRequest.getTopN());
+                .last("limit " + spaceRankAnalyzeRequest.getTopN());
 
         // 查询并封装
         return spaceService.list(queryWrapper);

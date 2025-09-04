@@ -1,5 +1,6 @@
 package com.qiushui.qiu01picturebackend.controller;
 
+import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.*;
@@ -18,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import java.util.List;
+
+import static com.qiushui.qiu01picturebackend.utils.UserConstant.ADMIN_ROLE_STR;
 
 /**
  * @author qiu
@@ -105,7 +108,7 @@ public class SpaceAnalyzeController {
      * @return
      */
     @PostMapping("/size")
-    public BaseResponse<List<SpaceSizeAnalyzeResponse>> getSpaceTagAnalyze(
+    public BaseResponse<List<SpaceSizeAnalyzeResponse>> getSpaceSizeAnalyze(
             @RequestBody SpaceSizeAnalyzeRequest spaceSizeAnalyzeRequest,
             HttpServletRequest request) {
 
@@ -124,7 +127,7 @@ public class SpaceAnalyzeController {
      * @return
      */
     @PostMapping("/user")
-    public BaseResponse<List<SpaceUserAnalyzeResponse>> getSpaceTagAnalyze(
+    public BaseResponse<List<SpaceUserAnalyzeResponse>> getSpaceUserAnalyze(
             @RequestBody SpaceUserAnalyzeRequest spaceUserAnalyzeRequest,
             HttpServletRequest request) {
 
@@ -135,8 +138,9 @@ public class SpaceAnalyzeController {
         return ResultUtils.success(userAnalyze);
     }
 
+    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     @PostMapping("/rank")
-    public BaseResponse<List<Space>> getSpaceTagAnalyze(
+    public BaseResponse<List<Space>> getSpaceRankAnalyze(
             @RequestBody SpaceRankAnalyzeRequest spaceRankAnalyzeRequest,
             HttpServletRequest request) {
 
