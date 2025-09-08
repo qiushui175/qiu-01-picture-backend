@@ -28,5 +28,10 @@ public class SpaceAddRequest implements Serializable {
      */
     private Integer spaceLevel;
 
+    /**
+     * 空间类型, 默认0为私有空间；1为团队空间
+     */
+    private Integer spaceType;
+
 
 }

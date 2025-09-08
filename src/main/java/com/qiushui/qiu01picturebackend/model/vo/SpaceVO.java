@@ -28,7 +28,7 @@ public class SpaceVO implements Serializable {
     /**
      * id
      */
-    @TableId(type = IdType.ASSIGN_ID)
+//    @TableId(type = IdType.ASSIGN_ID)
     private Long id;
 
     /**
@@ -80,6 +80,11 @@ public class SpaceVO implements Serializable {
      * 更新时间
      */
     private Date updateTime;
+
+    /**
+     * 空间类型, 默认0为私有空间；1为团队空间
+     */
+    private Integer spaceType;
 
 
     /**

@@ -41,4 +41,10 @@ public class SpaceQueryRequest extends PageRequest implements Serializable {
      * 空间级别：0-普通版 1-专业版 2-旗舰版
      */
     private Integer spaceLevel;
+
+
+    /**
+     * 空间类型, 默认0为私有空间；1为团队空间
+     */
+    private Integer spaceType;
 }
