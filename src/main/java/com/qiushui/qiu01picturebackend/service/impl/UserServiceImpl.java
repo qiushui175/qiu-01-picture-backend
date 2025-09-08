@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.auth.StpKit;
 import com.qiushui.qiu01picturebackend.mapper.UserMapper;
 import com.qiushui.qiu01picturebackend.model.dto.user.UserQueryRequest;
 import com.qiushui.qiu01picturebackend.model.entity.User;
@@ -114,6 +115,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
         // 4.保存用户登录状态
         request.getSession().setAttribute(USER_LOGIN_STATE_SESSION_KEY, user);
+
+        // 将用户信息保存到sa-token中
+        StpKit.SPACE.login(user.getId());
+        StpKit.SPACE.getSession().set(USER_LOGIN_STATE_SESSION_KEY, user);
 
         return this.getLoginUserVo(user);
     }
