@@ -15,6 +15,8 @@ import com.qiushui.qiu01picturebackend.api.imageSearch.model.ImageSearchResult;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.auth.annotation.SaSpacePictureCheckPermission;
+import com.qiushui.qiu01picturebackend.manager.auth.model.SpaceUserPermissionConstant;
 import com.qiushui.qiu01picturebackend.manager.cache.LocalCacheStringManager;
 import com.qiushui.qiu01picturebackend.manager.cache.RedisStringManager;
 import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
@@ -97,6 +99,7 @@ public class PictureController {
      * @return 请求结果
      */
 //    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_UPLOAD)
     @PostMapping("/upload")
     public BaseResponse<PictureVO> uploadPicture(@RequestPart("file") MultipartFile multipartFile, PictureUploadRequest pictureUploadRequest, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
@@ -115,6 +118,7 @@ public class PictureController {
      * @param request              网络请求
      * @return 请求结果
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_UPLOAD)
     @PostMapping("/upload/url")
     public BaseResponse<PictureVO> uploadPictureByUrl(@RequestBody PictureUploadRequest pictureUploadRequest, HttpServletRequest request) {
         User loginUser = userService.getLoginUser(request);
@@ -132,6 +136,7 @@ public class PictureController {
      * @param request       请求对象
      * @return 是否删除成功
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_DELETE)
     @PostMapping("/delete")
     public BaseResponse<Boolean> deletePicture(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
         Long picId = deleteRequest.getId();
@@ -188,6 +193,7 @@ public class PictureController {
      * @param request 请求
      * @return 图片对象
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_VIEW)
     @GetMapping("/get/vo")
     public BaseResponse<PictureVO> getPictureVOById(Long id, HttpServletRequest request) {
         ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
@@ -415,6 +421,7 @@ public class PictureController {
      * @param request            请求
      * @return 是否成功
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_EDIT)
     @PostMapping("/edit")
     public BaseResponse<Boolean> editPicture(@RequestBody PictureEditRequest pictureEditRequest, HttpServletRequest request) {
         ThrowUtils.throwIf(pictureEditRequest == null, ErrorCode.PARAMS_ERROR);
@@ -515,6 +522,7 @@ public class PictureController {
     }
 
     @PostMapping("/search/color")
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_VIEW)
     public BaseResponse<List<PictureVO>> searchPictureByColor(
             @RequestBody SearchPictureByColorRequest searchPictureByColorRequest,
             HttpServletRequest httpServletRequest) {
@@ -536,6 +544,7 @@ public class PictureController {
      * @return
      */
     @PostMapping("/edit/batch")
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_EDIT)
     public BaseResponse<Boolean> editPictureByBatch(
             @RequestBody PictureEditByBatchRequest pictureEditByBatchRequest,
             HttpServletRequest httpServletRequest) {
@@ -553,6 +562,7 @@ public class PictureController {
      * @return
      */
     @PostMapping("/ai/out_painting/create_task")
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_EDIT)
     public BaseResponse<ImageExpansionResponse> outPaintingCreateTask(
             @RequestBody PictureExpansionTaskRequest pictureExpansionTaskRequest,
             HttpServletRequest httpServletRequest) {
@@ -571,6 +581,7 @@ public class PictureController {
      * @return
      */
     @GetMapping("/ai/out_painting/get_task")
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_EDIT)
     public BaseResponse<ImageExpansionQueryResponse> getOutPaintingTask(
             String taskId,
             HttpServletRequest httpServletRequest) {

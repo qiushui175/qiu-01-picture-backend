@@ -17,7 +17,7 @@ import java.lang.annotation.Target;
 @SaCheckPermission(type = StpKit.SPACE_TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD, ElementType.TYPE})
-public @interface spaceUserCheckPermission {
+public @interface SaSpacePictureCheckPermission {
 
     /**
      * 需要校验的权限码
