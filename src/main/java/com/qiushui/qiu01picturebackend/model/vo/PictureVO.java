@@ -5,6 +5,7 @@ import com.qiushui.qiu01picturebackend.model.entity.Picture;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -120,6 +121,11 @@ public class PictureVO {
      * 图片主色调
      */
     private String picColor;
+
+    /**
+     * 权限列表
+     */
+    private List<String> permissionList = new ArrayList<>();
 
 
     /**

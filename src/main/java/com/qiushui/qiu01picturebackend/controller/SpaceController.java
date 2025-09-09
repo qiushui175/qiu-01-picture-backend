@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.auth.SpaceUserAuthManager;
 import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceAddRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceEditRequest;
@@ -55,6 +56,12 @@ public class SpaceController {
      */
     @Resource
     private SpaceService spaceService;
+
+    /**
+     * 空间权限管理
+     */
+    @Resource
+    private SpaceUserAuthManager spaceUserAuthManager;
 
 
     /**
@@ -130,11 +137,14 @@ public class SpaceController {
 
         // 在这里进行权限校验
         // 当前情况下管理员是有权限查看所有空间信息的
-        boolean access = spaceService.hasHandleAuth(id, userService.getLoginUser(request).getId());
+        User user = userService.getLoginUser(request);
+        boolean access = spaceService.hasHandleAuth(id, user.getId());
         ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
 
         Space space = spaceService.getById(id);
-        return ResultUtils.success(spaceService.getSpaceVO(space));
+        SpaceVO spaceVO = spaceService.getSpaceVO(space);
+        spaceVO.setPermissionList(spaceUserAuthManager.getPermissionList(space, user));
+        return ResultUtils.success(spaceVO);
     }
 
 

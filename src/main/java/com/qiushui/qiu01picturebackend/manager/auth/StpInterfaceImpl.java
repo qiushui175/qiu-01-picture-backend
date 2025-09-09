@@ -25,6 +25,7 @@ import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -47,6 +48,7 @@ import static com.qiushui.qiu01picturebackend.utils.UserConstant.USER_LOGIN_STAT
  * @since 1.0
  */
 @Slf4j
+@Component
 public class StpInterfaceImpl implements StpInterface {
 
     // 默认是/api

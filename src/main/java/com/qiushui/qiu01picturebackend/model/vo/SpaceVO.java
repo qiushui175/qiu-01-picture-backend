@@ -9,7 +9,9 @@ import lombok.Data;
 import org.springframework.beans.BeanUtils;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /**
  * @author qiu
@@ -91,6 +93,11 @@ public class SpaceVO implements Serializable {
      * 创建用户的信息
      */
     private UserVO user;
+
+    /**
+     * 权限列表
+     */
+    private List<String> permissionList = new ArrayList<>();
 
     /**
      * 将视图对象转换为实体对象

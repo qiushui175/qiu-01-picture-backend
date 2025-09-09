@@ -15,6 +15,7 @@ import com.qiushui.qiu01picturebackend.api.imageSearch.model.ImageSearchResult;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.auth.SpaceUserAuthManager;
 import com.qiushui.qiu01picturebackend.manager.auth.annotation.SaSpacePictureCheckPermission;
 import com.qiushui.qiu01picturebackend.manager.auth.model.SpaceUserPermissionConstant;
 import com.qiushui.qiu01picturebackend.manager.cache.LocalCacheStringManager;
@@ -22,12 +23,14 @@ import com.qiushui.qiu01picturebackend.manager.cache.RedisStringManager;
 import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
 import com.qiushui.qiu01picturebackend.model.dto.picture.*;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
+import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.enums.PictureReviewStatusEnum;
 import com.qiushui.qiu01picturebackend.model.enums.UserRoleEnum;
 import com.qiushui.qiu01picturebackend.model.vo.PictureTagCategory;
 import com.qiushui.qiu01picturebackend.model.vo.PictureVO;
 import com.qiushui.qiu01picturebackend.service.PictureService;
+import com.qiushui.qiu01picturebackend.service.SpaceService;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ResultUtils;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
@@ -64,6 +67,12 @@ import static com.qiushui.qiu01picturebackend.utils.UserConstant.ADMIN_ROLE_STR;
 public class PictureController {
 
     /**
+     * 空间服务
+     */
+    @Resource
+    private SpaceService spaceService;
+
+    /**
      * 用户服务
      */
     @Resource
@@ -74,6 +83,12 @@ public class PictureController {
      */
     @Resource
     private PictureService pictureService;
+
+    /**
+     * 空间权限管理
+     */
+    @Resource
+    private SpaceUserAuthManager spaceUserAuthManager;
 
     /**
      * redis
@@ -193,7 +208,6 @@ public class PictureController {
      * @param request 请求
      * @return 图片对象
      */
-    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_VIEW)
     @GetMapping("/get/vo")
     public BaseResponse<PictureVO> getPictureVOById(Long id, HttpServletRequest request) {
         ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
@@ -220,7 +234,12 @@ public class PictureController {
             ThrowUtils.throwIf(!reviewCondition && !authCondition, ErrorCode.NO_AUTH_ERROR, "请等待图片审核通过");
         }
 
-        return ResultUtils.success(pictureService.getPictureVO(picture));
+        // 添加权限参数
+        PictureVO pictureVO = pictureService.getPictureVO(picture);
+        Space space = spaceService.getById(picture.getSpaceId());
+        pictureVO.setPermissionList(spaceUserAuthManager.getPermissionList(space, loginUser));
+
+        return ResultUtils.success(pictureVO);
     }
 
 
