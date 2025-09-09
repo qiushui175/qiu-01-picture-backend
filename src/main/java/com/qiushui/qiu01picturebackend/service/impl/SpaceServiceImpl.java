@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.common.SortOrder;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.sharding.DynamicShardingManager;
 import com.qiushui.qiu01picturebackend.mapper.SpaceMapper;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceAddRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceQueryRequest;
@@ -25,6 +26,7 @@ import com.qiushui.qiu01picturebackend.service.SpaceUserService;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -47,6 +49,10 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
 
     @Resource
     private SpaceUserService spaceUserService;
+
+//    @Resource
+//    @Lazy
+//    private DynamicShardingManager dynamicShardingManager;
 
     @Override
     public void validSpace(Space space, Boolean isAdding) {
@@ -267,6 +273,10 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
                     boolean save2 = spaceUserService.save(spaceUser);
                     ThrowUtils.throwIf(!save2, ErrorCode.OPERATION_ERROR, "团队空间信息创建失败");
                 }
+
+                // 动态添加分库分表
+                // 暂时不用
+//                dynamicShardingManager.createSpacePictureTable(space);
 
                 return space.getId();
             });
