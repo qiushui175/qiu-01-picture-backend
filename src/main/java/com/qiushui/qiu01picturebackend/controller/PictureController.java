@@ -16,6 +16,7 @@ import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.manager.auth.SpaceUserAuthManager;
+import com.qiushui.qiu01picturebackend.manager.auth.StpKit;
 import com.qiushui.qiu01picturebackend.manager.auth.annotation.SaSpacePictureCheckPermission;
 import com.qiushui.qiu01picturebackend.manager.auth.model.SpaceUserPermissionConstant;
 import com.qiushui.qiu01picturebackend.manager.cache.LocalCacheStringManager;
@@ -228,7 +229,10 @@ public class PictureController {
         // 空间权限校验
         if (picture.getSpaceId() != null) {
             // 自己的空间可以在未审核的情况下查看图片
-            pictureService.checkSpacePictureAuth(loginUser, picture);
+//            pictureService.checkSpacePictureAuth(loginUser, picture);
+            // FIX在这里使用sa-token进行权限改造
+            boolean hasPermission = StpKit.SPACE.hasPermission(SpaceUserPermissionConstant.PICTURE_VIEW);
+            ThrowUtils.throwIf(!hasPermission, ErrorCode.NO_AUTH_ERROR);
         } else {
             // 公共图库必须通过审核或者有管理员权限
             ThrowUtils.throwIf(!reviewCondition && !authCondition, ErrorCode.NO_AUTH_ERROR, "请等待图片审核通过");
@@ -424,7 +428,12 @@ public class PictureController {
             pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
         } else {
             // 校验指定查询空间的权限
-            pictureService.checkSpaceAuth(userService.getLoginUser(request), pictureQueryRequest.getSpaceId());
+//            pictureService.checkSpaceAuth(userService.getLoginUser(request), pictureQueryRequest.getSpaceId());
+
+
+            // 这里要用sa-token实现权限校验
+            boolean hasPermission = StpKit.SPACE.hasPermission(SpaceUserPermissionConstant.PICTURE_VIEW);
+            ThrowUtils.throwIf(!hasPermission, ErrorCode.NO_AUTH_ERROR);
         }
 
         Page<PictureVO> pictureVOPage = pictureService.listPictureVOByPage(pictureQueryRequest);
@@ -457,7 +466,7 @@ public class PictureController {
 //        boolean access = pictureService.hasHandleAuth(pictureEditRequest.getId(), operator.getId());
 //        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
         // 修改
-        pictureService.checkSpacePictureAuth(operator, pictureService.getById(picture.getId()));
+//        pictureService.checkSpacePictureAuth(operator, pictureService.getById(picture.getId()));
 
         pictureService.updatePicture(picture, operator.getId());
 

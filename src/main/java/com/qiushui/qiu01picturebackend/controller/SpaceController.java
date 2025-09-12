@@ -5,6 +5,8 @@ import com.qiushui.qiu01picturebackend.annotation.UserAuthCheck;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.manager.auth.SpaceUserAuthManager;
+import com.qiushui.qiu01picturebackend.manager.auth.annotation.SaSpacePictureCheckPermission;
+import com.qiushui.qiu01picturebackend.manager.auth.model.SpaceUserPermissionConstant;
 import com.qiushui.qiu01picturebackend.model.dto.DeleteRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceAddRequest;
 import com.qiushui.qiu01picturebackend.model.dto.space.SpaceEditRequest;
@@ -132,14 +134,15 @@ public class SpaceController {
      * @return 空间对象
      */
     @GetMapping("/get/vo")
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_VIEW)
     public BaseResponse<SpaceVO> getSpaceVOById(Long id, HttpServletRequest request) {
         ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
 
         // 在这里进行权限校验
         // 当前情况下管理员是有权限查看所有空间信息的
         User user = userService.getLoginUser(request);
-        boolean access = spaceService.hasHandleAuth(id, user.getId());
-        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
+//        boolean access = spaceService.hasHandleAuth(id, user.getId());
+//        ThrowUtils.throwIf(!access, ErrorCode.NO_AUTH_ERROR);
 
         Space space = spaceService.getById(id);
         SpaceVO spaceVO = spaceService.getSpaceVO(space);
@@ -177,6 +180,7 @@ public class SpaceController {
      * @return 查询到的分页
      */
     @PostMapping("/list/page/vo")
+    @UserAuthCheck(needRole = ADMIN_ROLE_STR)
     public BaseResponse<Page<SpaceVO>> listSpaceVOByPage(@RequestBody SpaceQueryRequest spaceQueryRequest) {
         ThrowUtils.throwIf(spaceQueryRequest == null, ErrorCode.PARAMS_ERROR);
 

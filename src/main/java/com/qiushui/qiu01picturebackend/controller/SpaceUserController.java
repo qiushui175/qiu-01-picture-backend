@@ -5,6 +5,8 @@ import cn.hutool.core.util.ObjUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.qiushui.qiu01picturebackend.common.BaseResponse;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.auth.annotation.SaSpacePictureCheckPermission;
+import com.qiushui.qiu01picturebackend.manager.auth.model.SpaceUserPermissionConstant;
 import com.qiushui.qiu01picturebackend.model.dto.spaceuser.SpaceUserAddRequest;
 import com.qiushui.qiu01picturebackend.model.dto.spaceuser.SpaceUserDeleteRequest;
 import com.qiushui.qiu01picturebackend.model.dto.spaceuser.SpaceUserEditRequest;
@@ -50,6 +52,7 @@ public class SpaceUserController {
      * @param spaceUserAddRequest
      * @return
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.SPACE_USER_MANAGE)
     @PostMapping("/add")
     public BaseResponse<Long> addSpaceUser(@RequestBody SpaceUserAddRequest spaceUserAddRequest) {
         ThrowUtils.throwIf(spaceUserAddRequest == null, ErrorCode.PARAMS_ERROR);
@@ -63,6 +66,7 @@ public class SpaceUserController {
      * @param spaceUserDeleteRequest
      * @return
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.SPACE_USER_MANAGE)
     @PostMapping("/delete")
     public BaseResponse<Boolean> deleteSpaceUser(@RequestBody SpaceUserDeleteRequest spaceUserDeleteRequest) {
         ThrowUtils.throwIf(spaceUserDeleteRequest == null, ErrorCode.PARAMS_ERROR);
@@ -81,6 +85,7 @@ public class SpaceUserController {
      * @param spaceUserQueryRequest
      * @return
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.SPACE_USER_MANAGE)
     @PostMapping("/get")
     public BaseResponse<SpaceUser> getSpaceUser(@RequestBody SpaceUserQueryRequest spaceUserQueryRequest) {
         ThrowUtils.throwIf(spaceUserQueryRequest == null, ErrorCode.PARAMS_ERROR);
@@ -99,6 +104,7 @@ public class SpaceUserController {
      * @param spaceUserQueryRequest
      * @return
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.SPACE_USER_MANAGE)
     @PostMapping("/list")
     public BaseResponse<Page<SpaceUserVO>> listSpaceUserVOByPage(@RequestBody SpaceUserQueryRequest spaceUserQueryRequest) {
         ThrowUtils.throwIf(spaceUserQueryRequest == null, ErrorCode.PARAMS_ERROR);
@@ -112,6 +118,7 @@ public class SpaceUserController {
      * @param spaceUserEditRequest
      * @return
      */
+    @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.SPACE_USER_MANAGE)
     @PostMapping("/edit")
     public BaseResponse<Boolean> editSpaceUser(@RequestBody SpaceUserEditRequest spaceUserEditRequest) {
         ThrowUtils.throwIf(spaceUserEditRequest == null || spaceUserEditRequest.getId() == null, ErrorCode.PARAMS_ERROR);
@@ -139,6 +146,7 @@ public class SpaceUserController {
         ThrowUtils.throwIf(loginUser == null, ErrorCode.NO_AUTH_ERROR);
 
         SpaceUserQueryRequest spaceUserQueryRequest = new SpaceUserQueryRequest();
+        spaceUserQueryRequest.setPageSize(10000);
         spaceUserQueryRequest.setUserId(loginUser.getId());
         Page<SpaceUserVO> spaceUserVOPage = spaceUserService.listSpaceUserVOByPage(spaceUserQueryRequest);
         return ResultUtils.success(spaceUserVOPage);

@@ -114,7 +114,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             Space space = spaceService.getById(spaceId);
             ThrowUtils.throwIf(space == null, ErrorCode.PARAMS_ERROR, "空间不存在");
             // 校验权限
-            ThrowUtils.throwIf(!space.getUserId().equals(userId), ErrorCode.NO_AUTH_ERROR);
+//            ThrowUtils.throwIf(!space.getUserId().equals(userId), ErrorCode.NO_AUTH_ERROR);
 
             // 空间计算
             ThrowUtils.throwIf(
@@ -678,7 +678,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         Picture oldPic = this.getById(picId);
         ThrowUtils.throwIf(oldPic == null, ErrorCode.PARAMS_ERROR, "未找到图片");
 
-        checkSpacePictureAuth(loginUser, oldPic);
+//        checkSpacePictureAuth(loginUser, oldPic);
 
         transactionTemplate.execute(status -> {
             // 在这里进行删除
@@ -711,7 +711,8 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
         // 2.空间权限校验
         Space space = spaceService.getById(spaceId);
-        ThrowUtils.throwIf(space == null || !space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR);
+        ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR);
+//        ThrowUtils.throwIf(space == null || !space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR);
 
         // 3.查询空间下的全部图片
         List<Picture> pictureList = this.lambdaQuery()
@@ -773,7 +774,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         // 2.校验权限
         Space space = spaceService.getById(spaceId);
         ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR, "空间未找到");
-        ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR);
+//        ThrowUtils.throwIf(!space.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR);
 
         // 3.查找指定图片（仅选择需要的字段进行选择和修改，提高效率）
         List<Picture> pictureList = this.lambdaQuery()
@@ -813,7 +814,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         ThrowUtils.throwIf(pictureId == null || pictureId < 0, ErrorCode.PARAMS_ERROR);
         ThrowUtils.throwIf(loginUser == null || loginUser.getId() < 0, ErrorCode.PARAMS_ERROR);
         // 2. 权限校验
-        hasHandleAuth(pictureId, loginUser.getId());
+//        hasHandleAuth(pictureId, loginUser.getId());
         // 3. 构造请求
         Picture picture = this.getById(pictureId);
         String baseUrl = picture.getRawUrl() == null ? picture.getUrl() : picture.getRawUrl();

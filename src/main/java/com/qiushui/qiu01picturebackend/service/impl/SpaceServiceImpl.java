@@ -257,7 +257,7 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
                 boolean exists = this.lambdaQuery().eq(Space::getUserId, userId)
                         .eq(Space::getSpaceType, space.getSpaceType())
                         .exists();
-                ThrowUtils.throwIf(exists, ErrorCode.OPERATION_ERROR, "重复创建空间");
+                ThrowUtils.throwIf(exists, ErrorCode.OPERATION_ERROR, "重复创建空间，当前只允许创建一个空间");
 
                 // 创建
                 boolean save = this.save(space);

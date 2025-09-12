@@ -2,12 +2,16 @@ package com.qiushui.qiu01picturebackend.manager.auth;
 
 import cn.dev33.satoken.stp.StpInterface;
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.bean.copier.CopyOptions;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.ServletUtil;
 import cn.hutool.http.ContentType;
 import cn.hutool.http.Header;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
 import com.qiushui.qiu01picturebackend.manager.auth.model.SpaceUserPermissionConstant;
@@ -24,6 +28,7 @@ import com.qiushui.qiu01picturebackend.service.SpaceUserService;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -238,37 +243,35 @@ public class StpInterfaceImpl implements StpInterface {
 
         // 5.2 无spaceUserId，尝试通过pictureId推断
         Long pictureId = authContext.getPictureId();
-        if (pictureId == null) {
-            // 无图片信息，直接放行
-            return adminPermissions;
-        }
+        Space space;
+        if (pictureId != null) {
+            // 5.3 通过图片信息获取权限
+            Picture picture = pictureService.lambdaQuery().eq(Picture::getId, pictureId).select(Picture::getId, Picture::getUserId, Picture::getSpaceId).one();
+            ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR, "未找到对应图片");
 
-        // 5.3 通过图片信息获取权限
-        Picture picture = pictureService.lambdaQuery().eq(Picture::getId, pictureId).select(Picture::getId, Picture::getUserId, Picture::getSpaceId).one();
-        ThrowUtils.throwIf(picture == null, ErrorCode.NOT_FOUND_ERROR, "未找到对应图片");
-
-        Long pictureSpaceId = picture.getSpaceId();
-        if (pictureSpaceId == null) {
-            // 5.3.1 公共图库：本人有全部权限，其他人只有查看权限
-            if (userId.equals(picture.getUserId())) {
-                return adminPermissions;
-            } else {
-                return Collections.singletonList(SpaceUserPermissionConstant.PICTURE_VIEW);
+            Long pictureSpaceId = picture.getSpaceId();
+            if (pictureSpaceId == null) {
+                // 5.3.1 公共图库：本人有全部权限，其他人只有查看权限
+                if (userId.equals(picture.getUserId())) {
+                    return adminPermissions;
+                } else {
+                    return Collections.singletonList(SpaceUserPermissionConstant.PICTURE_VIEW);
+                }
             }
-        }
 
-        // 5.3.2 图片属于某个空间，校验空间权限
-        Space space = spaceService.getById(pictureSpaceId);
-        ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR, "未找到对应空间");
+            // 5.3.2 图片属于某个空间，校验空间权限
+            space = spaceService.getById(pictureSpaceId);
+            ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR, "未找到对应空间");
 
-        if (ObjUtil.equals(space.getSpaceType(), SpaceTypeEnum.PRIVATE.getValue())) {
-            // 私有空间：仅本人可操作
-            return userId.equals(picture.getUserId()) ? adminPermissions : Collections.emptyList();
-        } else {
-            // 团队空间：查询用户在该空间的角色
-            spaceUser = spaceUserService.lambdaQuery().eq(SpaceUser::getSpaceId, space.getId())  // 修复原逻辑的bug
-                    .eq(SpaceUser::getUserId, userId).one();
-            if (spaceUser != null) return spaceUserAuthManager.getPermissionsByRole(spaceUser.getSpaceRole());
+            if (ObjUtil.equals(space.getSpaceType(), SpaceTypeEnum.PRIVATE.getValue())) {
+                // 私有空间：仅本人可操作
+                return userId.equals(picture.getUserId()) ? adminPermissions : Collections.emptyList();
+            } else {
+                // 团队空间：查询用户在该空间的角色
+                spaceUser = spaceUserService.lambdaQuery().eq(SpaceUser::getSpaceId, space.getId())  // 修复原逻辑的bug
+                        .eq(SpaceUser::getUserId, userId).one();
+                if (spaceUser != null) return spaceUserAuthManager.getPermissionsByRole(spaceUser.getSpaceRole());
+            }
         }
 
 
@@ -278,7 +281,7 @@ public class StpInterfaceImpl implements StpInterface {
         ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR, "未找到对应空间");
         if (ObjUtil.equals(space.getSpaceType(), SpaceTypeEnum.PRIVATE.getValue())) {
             // 私有空间：仅本人可操作
-            return userId.equals(picture.getUserId()) ? adminPermissions : Collections.emptyList();
+            return userId.equals(space.getUserId()) ? adminPermissions : Collections.emptyList();
         }
 
         return Collections.emptyList();
@@ -290,6 +293,10 @@ public class StpInterfaceImpl implements StpInterface {
 
         return Arrays.stream(ReflectUtil.getFields(object.getClass())).map(field -> ReflectUtil.getFieldValue(object, field)).allMatch(ObjUtil::isEmpty);
     }
+
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
 
     /**
@@ -318,11 +325,26 @@ public class StpInterfaceImpl implements StpInterface {
         SpaceUserAuthContext authContext;
 
         // 获取请求参数
-        if (ContentType.JSON.equals(contentType)) {
+        if (ContentType.JSON.getValue().equals(contentType)) {
             // 注意这里获取的body其实是流的形式，读取一次之后无法重复读取，必须使用自定义的包装类才能重复读取
             String body = ServletUtil.getBody(request);
             log.info("request body str:" + body);
-            authContext = BeanUtil.toBean(body, SpaceUserAuthContext.class);
+
+            // 配置转换选项：开启类型转换
+//            CopyOptions options = CopyOptions.create()
+//                    .setConverter((targetType, value) -> {
+//                        // 对所有字段尝试自动类型转换
+//                        return Convert.convert(targetType, value);
+//                    });
+//            authContext = BeanUtil.toBean(body, SpaceUserAuthContext.class, options);
+
+
+            try {
+                // 使用spring的转换解决id类型问题
+                authContext = objectMapper.readValue(body, SpaceUserAuthContext.class);
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
         } else {
             Map<String, String> paramMap = ServletUtil.getParamMap(request);
             authContext = BeanUtil.toBean(paramMap, SpaceUserAuthContext.class);
