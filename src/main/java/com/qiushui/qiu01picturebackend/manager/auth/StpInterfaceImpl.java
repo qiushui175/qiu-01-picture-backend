@@ -369,7 +369,7 @@ public class StpInterfaceImpl implements StpInterface {
                 case "picture":
                     authContext.setPictureId(id);
                     break;
-                case "spaceUser":
+                case "spaceuser":
                     authContext.setSpaceUserId(id);
                     break;
                 case "space":

@@ -11,10 +11,12 @@ import com.qiushui.qiu01picturebackend.model.dto.spaceuser.SpaceUserAddRequest;
 import com.qiushui.qiu01picturebackend.model.dto.spaceuser.SpaceUserDeleteRequest;
 import com.qiushui.qiu01picturebackend.model.dto.spaceuser.SpaceUserEditRequest;
 import com.qiushui.qiu01picturebackend.model.dto.spaceuser.SpaceUserQueryRequest;
+import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.SpaceUser;
 import com.qiushui.qiu01picturebackend.model.entity.User;
 import com.qiushui.qiu01picturebackend.model.enums.SpaceUserRoleEnum;
 import com.qiushui.qiu01picturebackend.model.vo.SpaceUserVO;
+import com.qiushui.qiu01picturebackend.service.SpaceService;
 import com.qiushui.qiu01picturebackend.service.SpaceUserService;
 import com.qiushui.qiu01picturebackend.service.UserService;
 import com.qiushui.qiu01picturebackend.utils.ResultUtils;
@@ -46,6 +48,9 @@ public class SpaceUserController {
     @Resource
     private UserService userService;
 
+    @Resource
+    private SpaceService spaceService;
+
     /**
      * 添加
      *
@@ -74,6 +79,12 @@ public class SpaceUserController {
         ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
         SpaceUser spaceUser = spaceUserService.getById(id);
         ThrowUtils.throwIf(spaceUser == null, ErrorCode.NOT_FOUND_ERROR);
+
+        // 在这里添加对无法删除空间创建者的校验
+        Long userId = spaceUser.getUserId();
+        Long spaceUserId = spaceService.getById(spaceUser.getSpaceId()).getUserId();
+        ThrowUtils.throwIf(ObjUtil.equals(userId, spaceUserId), ErrorCode.NO_AUTH_ERROR, "无法删除空间创建者");
+
         boolean res = spaceUserService.removeById(id);
         ThrowUtils.throwIf(!res, ErrorCode.OPERATION_ERROR);
         return ResultUtils.success(true);
