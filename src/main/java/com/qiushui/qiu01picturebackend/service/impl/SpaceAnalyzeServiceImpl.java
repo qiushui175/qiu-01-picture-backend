@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.qiushui.qiu01picturebackend.exception.BusinessException;
 import com.qiushui.qiu01picturebackend.exception.ErrorCode;
+import com.qiushui.qiu01picturebackend.manager.auth.StpKit;
+import com.qiushui.qiu01picturebackend.manager.auth.model.SpaceUserPermissionConstant;
 import com.qiushui.qiu01picturebackend.mapper.SpaceMapper;
 import com.qiushui.qiu01picturebackend.model.dto.space.analyze.*;
 import com.qiushui.qiu01picturebackend.model.entity.Picture;
@@ -59,12 +61,15 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
         boolean queryPublic = spaceAnalyzeRequest.isQueryPublic();
         boolean queryAll = spaceAnalyzeRequest.isQueryAll();
         boolean isAdmin = userService.isAdmin(loginUser);
+        if (isAdmin) return;
         if (queryAll || queryPublic) {
             // 全空间分析要管理员权限
             ThrowUtils.throwIf(!isAdmin, ErrorCode.NO_AUTH_ERROR);
         } else {
             // 独立空间分析要空间权限或者管理员权限
-            ThrowUtils.throwIf(!spaceService.hasHandleAuth(spaceId, loginUser), ErrorCode.NO_AUTH_ERROR);
+            boolean hasPermission = StpKit.SPACE.hasPermission(SpaceUserPermissionConstant.PICTURE_VIEW);
+            ThrowUtils.throwIf(!hasPermission, ErrorCode.NO_AUTH_ERROR);
+//            ThrowUtils.throwIf(!spaceService.hasHandleAuth(spaceId, loginUser), ErrorCode.NO_AUTH_ERROR);
         }
     }
 
