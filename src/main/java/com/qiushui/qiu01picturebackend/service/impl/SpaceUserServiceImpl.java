@@ -15,6 +15,7 @@ import com.qiushui.qiu01picturebackend.model.dto.spaceuser.SpaceUserQueryRequest
 import com.qiushui.qiu01picturebackend.model.entity.Space;
 import com.qiushui.qiu01picturebackend.model.entity.SpaceUser;
 import com.qiushui.qiu01picturebackend.model.entity.User;
+import com.qiushui.qiu01picturebackend.model.enums.SpaceTypeEnum;
 import com.qiushui.qiu01picturebackend.model.enums.SpaceUserRoleEnum;
 import com.qiushui.qiu01picturebackend.model.vo.SpaceUserVO;
 import com.qiushui.qiu01picturebackend.model.vo.SpaceVO;
@@ -75,6 +76,7 @@ public class SpaceUserServiceImpl extends ServiceImpl<SpaceUserMapper, SpaceUser
             ThrowUtils.throwIf(user == null, ErrorCode.NOT_FOUND_ERROR, "用户不存在");
             Space space = spaceService.getById(spaceId);
             ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR, "空间不存在");
+            ThrowUtils.throwIf(space.getSpaceType() != SpaceTypeEnum.TEAM.getValue(), ErrorCode.NOT_FOUND_ERROR, "非团队空间不可添加成员");
         }
 
         // 校验空间角色

@@ -197,6 +197,24 @@ public class SpaceController {
         return ResultUtils.success(spaceVOPage);
     }
 
+    @PostMapping("/list_my/page/vo")
+    public BaseResponse<Page<SpaceVO>> listMySpaceVOByPage(@RequestBody SpaceQueryRequest spaceQueryRequest, HttpServletRequest request) {
+        ThrowUtils.throwIf(spaceQueryRequest == null, ErrorCode.PARAMS_ERROR);
+
+        long currentPage = spaceQueryRequest.getCurrent();
+        long pageSize = spaceQueryRequest.getPageSize();
+        ThrowUtils.throwIf(currentPage < 0 || pageSize <= 0, ErrorCode.PARAMS_ERROR);
+
+        User user = userService.getLoginUser(request);
+        ThrowUtils.throwIf(user == null || user.getId() < 0, ErrorCode.NO_AUTH_ERROR);
+        spaceQueryRequest.setUserId(user.getId());
+
+
+        Page<SpaceVO> spaceVOPage = spaceService.listSpaceVOByPage(spaceQueryRequest);
+
+        return ResultUtils.success(spaceVOPage);
+    }
+
 
     /**
      * 用户编辑空间的接口

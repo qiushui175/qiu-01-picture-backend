@@ -282,6 +282,11 @@ public class StpInterfaceImpl implements StpInterface {
         if (ObjUtil.equals(space.getSpaceType(), SpaceTypeEnum.PRIVATE.getValue())) {
             // 私有空间：仅本人可操作
             return userId.equals(space.getUserId()) ? adminPermissions : Collections.emptyList();
+        } else {
+            // 团队空间，查询所在团队里权限
+            spaceUser = spaceUserService.lambdaQuery().eq(SpaceUser::getUserId, userId)
+                    .eq(SpaceUser::getSpaceId, spaceId).one();
+            if (spaceUser != null) return spaceUserAuthManager.getPermissionsByRole(spaceUser.getSpaceRole());
         }
 
         return Collections.emptyList();
