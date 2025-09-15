@@ -67,7 +67,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space> imp
             ThrowUtils.throwIf(!isAdmin, ErrorCode.NO_AUTH_ERROR);
         } else {
             // 独立空间分析要空间权限或者管理员权限
-            boolean hasPermission = StpKit.SPACE.hasPermission(SpaceUserPermissionConstant.PICTURE_VIEW);
+            boolean hasPermission = StpKit.SPACE.hasPermission(SpaceUserPermissionConstant.PICTURE_EDIT);
             ThrowUtils.throwIf(!hasPermission, ErrorCode.NO_AUTH_ERROR);
 //            ThrowUtils.throwIf(!spaceService.hasHandleAuth(spaceId, loginUser), ErrorCode.NO_AUTH_ERROR);
         }
