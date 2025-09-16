@@ -67,6 +67,7 @@ public class PictureEditHandler extends TextWebSocketHandler {
         User user = (User) session.getAttributes().get("user");
         Long pictureId = (Long) session.getAttributes().get("pictureId");
         pictureSessionMap.putIfAbsent(pictureId, ConcurrentHashMap.newKeySet());
+        pictureSessionMap.get(pictureId).add(session);
 
         // 构造通知
         PictureEditResponseMessage pictureEditResponseMessage = new PictureEditResponseMessage();
@@ -173,7 +174,7 @@ public class PictureEditHandler extends TextWebSocketHandler {
         }
 
         // 去锁
-        pictureEditingUsersMap.remove(editingUserId);
+        pictureEditingUsersMap.remove(pictureId);
 
         // 发布消息
         PictureEditResponseMessage pictureEditResponseMessage = new PictureEditResponseMessage();
