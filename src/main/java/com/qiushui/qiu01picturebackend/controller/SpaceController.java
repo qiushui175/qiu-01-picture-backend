@@ -136,6 +136,7 @@ public class SpaceController {
     @GetMapping("/get/vo")
     @SaSpacePictureCheckPermission(value = SpaceUserPermissionConstant.PICTURE_VIEW)
     public BaseResponse<SpaceVO> getSpaceVOById(Long id, HttpServletRequest request) {
+        if (id == null) return ResultUtils.success(null);
         ThrowUtils.throwIf(id == null || id <= 0, ErrorCode.PARAMS_ERROR);
 
         // 在这里进行权限校验
